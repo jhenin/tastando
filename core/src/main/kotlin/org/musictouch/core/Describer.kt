@@ -74,8 +74,9 @@ class Describer(private val nav: Navigation, private val words: Words) {
             if (n.slurStart) out += words.slurStart()
             if (n.slurStop) out += words.slurEnd()
             n.fingering?.let { out += words.fingering(it) }
-            n.lyric?.let { out += words.lyric(it) }
         }
+        // All the syllables sung here, top voice first, in one phrase.
+        starting.sortedBy { it.staff }.mapNotNull { it.lyric }.takeIf { it.isNotEmpty() }?.let { out += words.lyrics(it) }
 
         // Harmony.
         chordName(nav.soundingAt(layer, t))?.let { out += it }

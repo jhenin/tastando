@@ -17,8 +17,11 @@ sealed interface Layer {
     }
 }
 
-/** How far one move goes. Ordered from the largest to the smallest. */
-enum class Step { SECTION, BAR, BEAT, NOTE }
+/**
+ * How far one move goes. Ordered from the largest to the smallest. PAGE is one page of the
+ * Braille line: its stops come from the [Timeline], so [Navigation] alone treats it as BAR.
+ */
+enum class Step { SECTION, PAGE, BAR, BEAT, NOTE }
 
 /** Where the cursor can stop, for every step and layer of one score. */
 class Navigation(val score: Score) {
@@ -46,7 +49,7 @@ class Navigation(val score: Score) {
     fun stops(step: Step, layer: Layer): List<Frac> = cache.getOrPut(step to layer) {
         when (step) {
             Step.SECTION -> score.sectionStarts.map { score.measures[it].start }
-            Step.BAR -> score.measures.map { it.start }
+            Step.BAR, Step.PAGE -> score.measures.map { it.start }
             Step.BEAT -> score.measures.flatMap { beatsOf(it) }
             Step.NOTE -> noteStops(layer)
         }

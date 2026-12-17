@@ -38,6 +38,11 @@ enum class Command {
     CELLS_WIDER, CELLS_NARROWER,
     /** "What is this?" at the cursor; again for more detail. */
     DESCRIBE,
+    /** Type a bar number on the Braille keys, then Enter. */
+    GO_TO_BAR,
+    TO_START, TO_END,
+    /** Leaves number entry and silences speech. */
+    CANCEL,
     HELP,
     OPEN,
 }
@@ -73,6 +78,10 @@ class KeyMap(private val table: Map<DeviceKey, Command>) {
                 DeviceKey.Chord(dots(5), space = true) to Command.CELLS_NARROWER,
                 DeviceKey.Chord(dots(1, 2, 5), space = true) to Command.HELP,
                 DeviceKey.Chord(dots(1, 3, 5), space = true) to Command.OPEN,
+                DeviceKey.Chord(dots(1, 2, 4, 5), space = true) to Command.GO_TO_BAR, // Space+G
+                DeviceKey.Chord(dots(1, 2, 3), space = true) to Command.TO_START,
+                DeviceKey.Chord(dots(4, 5, 6), space = true) to Command.TO_END,
+                DeviceKey.Chord(dots(1, 5), space = true) to Command.CANCEL, // Space+E, escape on the BrailleSense
                 DeviceKey.Enter() to Command.DESCRIBE,
             )
         )

@@ -4,3 +4,7 @@ build/
 .idea/
 local.properties
 *.iml
+
+# Sound banks are fetched by tools/fetch-soundfont.sh
+sounds/*.sf2
+sounds/*.part

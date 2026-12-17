@@ -65,6 +65,12 @@ class SimulatorTest {
         assertEquals(1, got.size)
     }
 
+    @Test fun loadsGeneralUserWhenFetched() {
+        val bank = MidiSynth.SOUNDBANKS.take(2).firstOrNull { it.canRead() }
+        org.junit.jupiter.api.Assumptions.assumeTrue(bank != null, "run tools/fetch-soundfont.sh")
+        MidiSynth().use { assertEquals(bank!!.canonicalFile, it.soundbank?.canonicalFile) }
+    }
+
     @Test fun drawsThePreview() {
         System.setProperty("java.awt.headless", "true")
         val input = ChordInput {}

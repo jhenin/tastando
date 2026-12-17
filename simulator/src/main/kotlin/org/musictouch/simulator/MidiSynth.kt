@@ -17,18 +17,25 @@ import javax.swing.SwingUtilities
  * [Synth] on the JDK's own MIDI synthesiser. Notes are timed on a scheduler thread; marks and
  * the end are reported on the Swing thread, and only if no newer [play] or [stop] came since.
  */
-class MidiSynth : Synth, AutoCloseable {
+class MidiSynth(banks: List<File> = SOUNDBANKS) : Synth, AutoCloseable {
+    /** The sound bank in use, or null for the JDK's own small one. */
+    var soundbank: File? = null; private set
+
     private val synth: Synthesizer? = try {
         MidiSystem.getSynthesizer().also { s ->
             s.open()
-            SOUNDBANKS.map(::File).firstOrNull { it.canRead() }?.let { f ->
+            banks.firstOrNull { it.canRead() }?.let { f ->
                 try {
                     val bank = MidiSystem.getSoundbank(f)
                     s.unloadAllInstruments(s.defaultSoundbank)
                     s.loadAllInstruments(bank)
+                    soundbank = f
                 } catch (e: Exception) {
                     System.err.println("Sound bank ${f.path} not loaded: ${e.message}")
                 }
+            }
+            if (soundbank?.name != BANK.name) {
+                System.err.println("${BANK.name} not found: run tools/fetch-soundfont.sh to hear what the device will play.")
             }
         }
     } catch (e: Exception) {
@@ -47,7 +54,11 @@ class MidiSynth : Synth, AutoCloseable {
         stop()
         val gen = generation
         val lead = 30.0 // a little time to schedule everything before the first note
-        sounds.map { it.channel to it.program }.distinct().forEach { (ch, prog) -> if (ch != 9) send(ShortMessage.PROGRAM_CHANGE, ch, prog, 0) }
+        for (s in sounds.distinctBy { it.channel }) {
+            if (s.channel != 9) send(ShortMessage.PROGRAM_CHANGE, s.channel, s.program, 0)
+            send(ShortMessage.CONTROL_CHANGE, s.channel, PAN, s.pan)
+            send(ShortMessage.CONTROL_CHANGE, s.channel, REVERB, REVERB_LEVEL)
+        }
         synchronized(pending) {
             for (s in sounds) {
                 at(lead + s.atMs) { noteOn(s.channel, s.midi, s.velocity) }
@@ -113,6 +124,19 @@ class MidiSynth : Synth, AutoCloseable {
 
     companion object {
         private const val CUE_CHANNEL = 9
-        private val SOUNDBANKS = listOf("/usr/share/sounds/sf2/default-GM.sf2", "/usr/share/sounds/sf2/FluidR3_GM.sf2", "/usr/share/sounds/sf2/TimGM6mb.sf2")
+        private const val PAN = 10
+        private const val REVERB = 91
+        private const val REVERB_LEVEL = 50
+
+        /**
+         * GeneralUser GS, the bank the device app will ship (fetched by tools/fetch-soundfont.sh),
+         * looked for from the project root or a module folder; then the system's banks as fallbacks.
+         */
+        val BANK = File("sounds/GeneralUser-GS.sf2")
+        val SOUNDBANKS: List<File> = listOf(BANK, File("..", BANK.path)) + listOf(
+            "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+            "/usr/share/sounds/sf2/default-GM.sf2",
+            "/usr/share/sounds/sf2/TimGM6mb.sf2",
+        ).map(::File)
     }
 }

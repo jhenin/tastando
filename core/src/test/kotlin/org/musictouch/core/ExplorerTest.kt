@@ -31,7 +31,7 @@ class ExplorerTest {
         press(DeviceKey.Scroll(Side.LEFT, up = true))
         assertEquals(Step.BEAT, ex.step)
         assertEquals("by beat", speech.said.last())
-        repeat(3) { press(DeviceKey.Scroll(Side.LEFT, up = true)) }
+        repeat(4) { press(DeviceKey.Scroll(Side.LEFT, up = true)) } // bar, Braille page, section, then the edge
         assertEquals(Step.SECTION, ex.step)
         assertEquals(Cue.EDGE, synth.cues.last())
         press(forward)

@@ -42,7 +42,7 @@ class TimelineTest {
     }
 
     @Test fun routingRoundTrip() {
-        for (scale in Timeline.SIMPLE.indices) for (width in listOf(8, 20, 32, 40)) {
+        for (scale in 0 until Timeline.SCALES) for (width in listOf(8, 20, 32, 40)) {
             val t = Timeline(nav, width, scale)
             for (page in 0 until t.pageCount) {
                 val cells = t.pageCells(page)
@@ -63,7 +63,7 @@ class TimelineTest {
     }
 
     @Test fun compoundSlots() {
-        val t = Timeline(Navigation(Fixtures.duet), 32, 1)
+        val t = Timeline(Navigation(Fixtures.duet), 32, Timeline.DEFAULT_SCALE)
         val slots = t.cells.filterIsInstance<Timeline.Cell.Slot>().filter { it.measure == 0 }
         assertEquals(listOf(f(0) to f(3, 2), f(3, 2) to f(3)), slots.map { it.start to it.end })
     }

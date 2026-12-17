@@ -7,6 +7,8 @@ object Fixtures {
     fun bytes(name: String) = File(dir, name).readBytes()
     val waltz: Score by lazy { MusicXmlReader.read(bytes("little-waltz.musicxml")) }
     val duet: Score by lazy { MusicXmlReader.read(bytes("duet-six-eight.musicxml")) }
+    /** Victoria, O magnum mysterium: four voices, 74 bars (CPDL edition by Miguel Astor, freely distributable). */
+    val victoria: Score by lazy { MusicXmlReader.read(bytes("Victoria.mxl")) }
 }
 
 fun f(n: Int, d: Int = 1) = Frac.of(n, d)

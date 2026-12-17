@@ -118,8 +118,12 @@ object MusicXmlReader {
             else -> throw MusicXmlException("This is not a MusicXML score.")
         }
         val warnings = ArrayList<String>()
-        val title = root.child("work")?.child("work-title")?.text() ?: root.child("movement-title")?.text()
+        val credits = readCredits(root)
+        val title = root.child("work")?.child("work-title")?.text()?.takeIf { it.isNotBlank() }
+            ?: root.child("movement-title")?.text()?.takeIf { it.isNotBlank() }
+            ?: credits.title
         val composer = root.child("identification")?.children("creator")?.firstOrNull { it.getAttribute("type") == "composer" }?.text()
+            ?: credits.composer
 
         val infos = HashMap<String, PartInfo>()
         root.child("part-list")?.children("score-part")?.forEach { sp ->
@@ -212,6 +216,26 @@ object MusicXmlReader {
         val cleanTempos = tempos.filter { it.quarterPerMinute in 10.0..1000.0 }
             .groupBy { it.start }.map { it.value.last() }.sortedBy { it.start }
         return Score(title, composer, parts, staves, measures, notes, directions.sortedBy { it.start }, cleanTempos, warnings)
+    }
+
+    private class Credits(val title: String?, val composer: String?)
+
+    /**
+     * The printed title page, where some files put the title only. Only credits typed "title" or
+     * "composer" are trusted: untyped ones mix titles, composers and numbering in no fixed way.
+     */
+    private fun readCredits(root: Element): Credits {
+        class Text(val type: String?, val text: String)
+        val texts = root.children("credit").flatMap { c ->
+            val type = c.child("credit-type")?.text()
+            c.children("credit-words").mapNotNull { w ->
+                val t = w.text()?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
+                if (t.isEmpty()) null else Text(type, t)
+            }
+        }
+        val title = texts.firstOrNull { it.type == "title" }?.text
+        val composer = texts.firstOrNull { it.type == "composer" }?.text
+        return Credits(title, composer)
     }
 
     private fun readPart(part: Element, warnings: MutableList<String>): RawPart {

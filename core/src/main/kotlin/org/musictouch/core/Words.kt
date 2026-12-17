@@ -5,12 +5,16 @@ package org.musictouch.core
  * [Describer] and [Explorer].
  */
 open class Words {
+    /** The language of this wording, as a code for the voice ("en", "fr"). */
+    open val language: String = "en"
+
     open fun noScore() = "No score open. Space with dots 1 3 5 opens one."
     open fun opened(title: String?, bars: Int) = "${title ?: "Untitled score"}, $bars bars."
     open fun cannotOpen(reason: String) = "Cannot open this score. $reason"
 
     open fun step(step: Step) = when (step) {
         Step.SECTION -> "by section"
+        Step.PAGE -> "by Braille page"
         Step.BAR -> "by bar"
         Step.BEAT -> "by beat"
         Step.NOTE -> "by note"
@@ -18,6 +22,11 @@ open class Words {
 
     open fun speed(percent: Int) = "speed $percent percent"
     open fun cells(beatsPerCell: String) = "each cell, $beatsPerCell"
+    open fun oneBar() = "one bar"
+    open fun goToBar() = "Go to bar: type the number, then Enter."
+    open fun digit(d: Char) = d.toString()
+    open fun noBar(number: String) = "There is no bar $number."
+    open fun noNumber() = "No number typed."
     open fun beatsPerCell(f: Frac) = when (f) {
         Frac.of(2) -> "two beats"
         Frac.ONE -> "one beat"
@@ -126,7 +135,7 @@ open class Words {
     open fun slurStart() = "slur begins"
     open fun slurEnd() = "slur ends"
     open fun fingering(f: String) = "finger $f"
-    open fun lyric(text: String) = "lyric $text"
+    open fun lyrics(texts: List<String>) = if (texts.size == 1) "lyric ${texts[0]}" else "lyrics ${texts.joinToString(", ")}"
     open fun ending(numbers: String) = "ending $numbers"
     open fun repeatStart() = "repeat begins"
     open fun repeatEnd(times: Int?) = if (times != null && times > 2) "repeat, $times times in all" else "repeat back"
@@ -140,7 +149,8 @@ open class Words {
         "Back and Forward move. Play plays or pauses. Stop returns, or spreads the chord. " +
             "Left scroll keys: step size. Right scroll keys: what you hear, from everything down to single notes. " +
             "Routing keys jump there; on the cursor, they describe and name what you hear. " +
-            "Space 3 and 6: slower, faster. Space 2 and 5: wider, narrower cells. Space O opens a score."
+            "Space 3 and 6: slower, faster. Space 2 and 5: wider, narrower cells. " +
+            "Space G goes to a bar number. Space 1 2 3 and Space 4 5 6: start and end. Space O opens a score."
 
     open fun join(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(". ") + "."
 }

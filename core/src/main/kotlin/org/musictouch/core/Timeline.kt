@@ -12,6 +12,10 @@ package org.musictouch.core
  * section (start, repeat, double bar, rehearsal mark, new key or meter). One last thick mark ends
  * the score. Pages always start at a bar, so the cells never move under a finger as the cursor
  * moves within a page.
+ *
+ * At the overview scale ([BAR_SCALE]) each cell is a whole bar, its halves the halves of the bar,
+ * and mark cells appear only where a section starts (thick) or a new printed line starts (thin),
+ * so that a long score fits on a few pages.
  */
 class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
 
@@ -29,6 +33,17 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
 
     /** Every cell of the score, then cut into pages of at most [width] cells. */
     val cells: List<Cell> = buildList {
+        if (scale == BAR_SCALE) {
+            for (m in score.measures) {
+                val prev = score.measures.getOrNull(m.index - 1)
+                val section = m.index in sectionStarts
+                val newLine = prev != null && m.line != null && (m.line != prev.line || m.page != prev.page)
+                if (section || newLine) add(Cell.Mark(m.index, section))
+                add(Cell.Slot(m.index, m.start, m.end))
+            }
+            add(Cell.Mark(score.measures.size, true))
+            return@buildList
+        }
         for (m in score.measures) {
             add(Cell.Mark(m.index, m.index in sectionStarts))
             val slot = slotLength(m)
@@ -93,9 +108,16 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
         return if (i < 0) 0 else i
     }
 
-    fun slotLength(m: Measure): Frac {
-        val factors = if (m.compound) COMPOUND else SIMPLE
-        return m.beatLength * factors[scale.coerceIn(factors.indices)]
+    fun slotLength(m: Measure): Frac = m.beatLength * beatsPerCell(m, scale)!!
+
+    /** The start time of each page, for stepping page by page. */
+    val pageStartTimes: List<Frac> by lazy {
+        pageStarts.mapNotNull { i ->
+            when (val c = cells[i]) {
+                is Cell.Mark -> score.measures.getOrNull(c.measure)?.start
+                is Cell.Slot -> c.start
+            }
+        }.distinct()
     }
 
     /** The dots of one page, with the cursor at [cursor]. */
@@ -146,10 +168,19 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
     }
 
     companion object {
-        /** Slot length as a fraction of a beat, from wide to narrow. */
-        val SIMPLE = listOf(Frac.of(2), Frac.ONE, Frac.of(1, 2), Frac.of(1, 4))
-        val COMPOUND = listOf(Frac.of(2), Frac.ONE, Frac.of(1, 3), Frac.of(1, 6))
-        const val DEFAULT_SCALE = 1
+        /** Slot length as a fraction of a beat, from wide to narrow, after the bar-per-cell overview. */
+        private val SIMPLE = listOf(Frac.of(2), Frac.ONE, Frac.of(1, 2), Frac.of(1, 4))
+        private val COMPOUND = listOf(Frac.of(2), Frac.ONE, Frac.of(1, 3), Frac.of(1, 6))
+        const val BAR_SCALE = 0
+        const val SCALES = 5
+        const val DEFAULT_SCALE = 2
+
+        /** How many beats of [m] one cell covers at [scale], or null for a whole bar. */
+        fun beatsPerCell(m: Measure, scale: Int): Frac? {
+            if (scale == BAR_SCALE) return null
+            val factors = if (m.compound) COMPOUND else SIMPLE
+            return factors[(scale - 1).coerceIn(factors.indices)]
+        }
 
         val THIN = dots(1, 2, 3)
         val THICK = dots(1, 2, 3, 4, 5, 6)

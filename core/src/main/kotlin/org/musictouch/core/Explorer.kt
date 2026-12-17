@@ -36,6 +36,8 @@ class Explorer(
      */
     var focusedNote: Note? = null; private set
     private var describeLevel = 0
+    /** The bar number being typed after Go to bar, or null. */
+    var numberEntry: String? = null; private set
 
     /** For the developer view: the last words said, and the notes last sent to the synthesiser. */
     var lastSpoken: String = ""; private set
@@ -56,7 +58,8 @@ class Explorer(
 
     // ---- loading ----
 
-    fun load(newScore: Score) {
+    /** [name]: what to call the score when it has no title, such as its file name. */
+    fun load(newScore: Score, name: String? = null) {
         stopPlaying()
         score = newScore
         val n = Navigation(newScore)
@@ -68,7 +71,7 @@ class Explorer(
         describeLevel = 0
         cursor = Frac.ZERO
         buildTimeline()
-        say(words.opened(newScore.title, newScore.measures.size))
+        say(words.opened(newScore.title ?: name, newScore.measures.size))
         changed()
     }
 
@@ -90,7 +93,41 @@ class Explorer(
     // ---- input ----
 
     fun press(key: DeviceKey) {
+        if (numberEntry != null && typeNumber(key)) { changed(); return }
         if (key is DeviceKey.Route) route(key.cell) else keyMap.commandFor(key)?.let { execute(it) }
+    }
+
+    /**
+     * While a bar number is typed: digits (Braille a to j, the number sign optional) are added
+     * and echoed, Enter jumps. Any other key leaves the entry and then acts as usual.
+     * Returns true when the key was used here.
+     */
+    private fun typeNumber(key: DeviceKey): Boolean {
+        when {
+            key is DeviceKey.Chord && !key.space -> {
+                if (key.dots != NUMBER_SIGN) {
+                    val d = DIGIT_OF[key.dots]
+                    if (d == null) synth.cue(Cue.EDGE) else { numberEntry += d; say(words.digit(d)) }
+                }
+                refreshLine()
+                return true
+            }
+            key is DeviceKey.Enter -> { goToTypedBar(); return true }
+        }
+        numberEntry = null
+        refreshLine()
+        return false
+    }
+
+    private fun goToTypedBar() {
+        val typed = numberEntry.orEmpty()
+        numberEntry = null
+        val m = score?.measures?.firstOrNull { it.number == typed }
+        when {
+            typed.isEmpty() -> { refreshLine(); say(words.noNumber()) }
+            m == null -> { refreshLine(); say(words.noBar(typed)) }
+            else -> { setCursor(m.start, cue = false); audition() }
+        }
     }
 
     fun execute(command: Command) {
@@ -123,6 +160,10 @@ class Explorer(
             Command.CELLS_WIDER -> changeScale(-1)
             Command.CELLS_NARROWER -> changeScale(+1)
             Command.DESCRIBE -> describe()
+            Command.GO_TO_BAR -> { numberEntry = ""; refreshLine(); say(words.goToBar()) }
+            Command.TO_START -> jump(stopsFor(step).first())
+            Command.TO_END -> jump(stopsFor(step).last())
+            Command.CANCEL -> speech.stop()
             Command.HELP -> say(words.help())
             Command.OPEN -> onOpenRequest()
         }
@@ -147,9 +188,20 @@ class Explorer(
 
     private fun move(forward: Boolean) {
         val n = nav!!
-        val target = if (forward) n.next(step, layer, cursor) else n.previous(step, layer, cursor)
+        val stops = stopsFor(step)
+        val target = if (forward) stops.firstOrNull { it > cursor } else stops.lastOrNull { it < cursor }
         if (target == null) { synth.cue(Cue.EDGE); return }
         setCursor(target)
+        audition()
+    }
+
+    /** Where the cursor stops for [s]: Braille pages come from the timeline, the rest from [Navigation]. */
+    private fun stopsFor(s: Step): List<Frac> =
+        if (s == Step.PAGE) timeline!!.pageStartTimes else nav!!.stops(s, layer)
+
+    private fun jump(target: Frac) {
+        if (target == cursor) { synth.cue(Cue.EDGE); return }
+        setCursor(target, cue = false)
         audition()
     }
 
@@ -182,7 +234,8 @@ class Explorer(
                 to = n.next(Step.BAR, layer, cursor) ?: s.end
                 notes = n.soundingBetween(layer, cursor, to)
             }
-            Step.SECTION -> {
+            Step.SECTION, Step.PAGE -> {
+                // A section or a page is heard by its first bar.
                 to = s.measureAt(cursor).end
                 notes = n.soundingBetween(layer, cursor, to)
             }
@@ -199,7 +252,7 @@ class Explorer(
         if (from >= s.end) { synth.cue(Cue.EDGE); return }
         val notes = n.soundingBetween(layer, from, s.end)
         val origin = s.millisAt(from, speed)
-        val stops = n.stops(step, layer).filter { it >= from }
+        val stops = stopsFor(step).filter { it >= from }
         playStart = from
         playing = true
         heard = n.soundingAt(layer, from)
@@ -301,12 +354,11 @@ class Explorer(
 
     private fun changeScale(delta: Int) {
         val next = scale + delta
-        if (next !in Timeline.SIMPLE.indices) { synth.cue(Cue.EDGE); return }
+        if (next !in 0 until Timeline.SCALES) { synth.cue(Cue.EDGE); return }
         scale = next
         buildTimeline()
         val m = score!!.measureAt(cursor.coerceAtMost(score!!.end))
-        val factors = if (m.compound) Timeline.COMPOUND else Timeline.SIMPLE
-        say(words.cells(words.beatsPerCell(factors[scale])))
+        say(words.cells(Timeline.beatsPerCell(m, scale)?.let(words::beatsPerCell) ?: words.oneBar()))
     }
 
     private fun describe() {
@@ -317,19 +369,28 @@ class Explorer(
 
     // ---- display ----
 
-    private fun setCursor(t: Frac) {
+    /** [cue]: signal a page turn. Not for jumps, where the music heard says enough. */
+    private fun setCursor(t: Frac, cue: Boolean = true) {
         cursor = t
         focusedNote = null // the note's own voice or staff stays selected
         val tl = timeline ?: return
         val p = tl.pageOf(t)
         if (p != page) {
             page = p
-            synth.cue(Cue.PAGE)
+            if (cue) synth.cue(Cue.PAGE)
         }
         refreshLine()
     }
 
     private fun refreshLine() {
+        numberEntry?.let { typed ->
+            // While typing a bar number, the line shows it: number sign, then the digits.
+            val cells = ByteArray(line.width)
+            (listOf(NUMBER_SIGN) + typed.map { DIGITS.getValue(it) }).take(line.width)
+                .forEachIndexed { i, d -> cells[i] = d.toByte() }
+            line.show(cells)
+            return
+        }
         val tl = timeline ?: return
         line.show(tl.render(page, layer, cursor))
     }
@@ -344,5 +405,13 @@ class Explorer(
 
     companion object {
         val SPEEDS = listOf(0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0)
+
+        /** Braille digits: the letters a to j, after the number sign (dots 3-4-5-6). */
+        val NUMBER_SIGN = dots(3, 4, 5, 6)
+        val DIGITS = mapOf(
+            '1' to dots(1), '2' to dots(1, 2), '3' to dots(1, 4), '4' to dots(1, 4, 5), '5' to dots(1, 5),
+            '6' to dots(1, 2, 4), '7' to dots(1, 2, 4, 5), '8' to dots(1, 2, 5), '9' to dots(2, 4), '0' to dots(2, 4, 5),
+        )
+        private val DIGIT_OF = DIGITS.entries.associate { (k, v) -> v to k }
     }
 }

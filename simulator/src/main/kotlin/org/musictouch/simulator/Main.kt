@@ -5,7 +5,7 @@ import org.musictouch.core.Describer
 import org.musictouch.core.Explorer
 import org.musictouch.core.MusicXmlException
 import org.musictouch.core.MusicXmlReader
-import org.musictouch.core.Words
+import org.musictouch.core.FrenchWords
 import java.awt.BorderLayout
 import java.awt.Font
 import java.awt.KeyEventDispatcher
@@ -29,15 +29,28 @@ import javax.swing.KeyStroke
 import javax.swing.SwingUtilities
 import javax.swing.filechooser.FileNameExtensionFilter
 
+/**
+ * Arguments: `[--lang fr|en] [score file]`. Like the app, which follows the device's language,
+ * the simulator follows the system's; `--lang` or `MUSIC_TOUCH_LANG` override it for tests.
+ */
 fun main(args: Array<String>) {
-    SwingUtilities.invokeLater { Simulator(args.firstOrNull()?.let(::File)).show() }
+    var language = System.getenv("MUSIC_TOUCH_LANG") ?: java.util.Locale.getDefault().language
+    var file: File? = null
+    val it = args.iterator()
+    while (it.hasNext()) {
+        when (val a = it.next()) {
+            "--lang" -> language = if (it.hasNext()) it.next() else language
+            else -> file = File(a)
+        }
+    }
+    SwingUtilities.invokeLater { Simulator(file, language).show() }
 }
 
-class Simulator(private val initial: File?) {
+class Simulator(private val initial: File?, language: String = java.util.Locale.getDefault().language) {
     private val frame = JFrame("music-touch simulator: BrailleSense 6")
     private val synth = MidiSynth()
-    private val speech = SystemSpeech()
-    private val words = Words()
+    private val words = FrenchWords.forLanguage(language)
+    private val speech = SystemSpeech(words.language)
     private lateinit var view: DeviceView
     private val input = ChordInput { key -> explorer.press(key); view.repaint() }
     private val status = JTextArea(5, 80).apply {
@@ -140,7 +153,7 @@ class Simulator(private val initial: File?) {
         lastDir = file.parentFile
         try {
             val score = MusicXmlReader.read(file.readBytes())
-            explorer.load(score)
+            explorer.load(score, name = file.nameWithoutExtension)
             frame.title = "music-touch simulator: ${score.title ?: file.name}"
             if (score.warnings.isNotEmpty()) System.err.println(score.warnings.joinToString("\n"))
         } catch (e: MusicXmlException) {
@@ -158,6 +171,7 @@ class Simulator(private val initial: File?) {
         val tl = explorer.currentTimeline!!
         status.text = buildString {
             val hearing = explorer.focusedNote?.pitch?.let { "note " + words.pitch(it) } ?: explorer.layerName()
+            explorer.numberEntry?.let { append("GO TO BAR: #$it   (Enter to go)\n") }
             append("$pos   |   step: ${explorer.step.name.lowercase()}   |   hearing: $hearing")
             append("   |   speed ${(explorer.speed * 100).toInt()}%   |   page ${explorer.page + 1}/${tl.pageCount}")
             append(if (explorer.playing) "   |   PLAYING" else "")
@@ -169,7 +183,7 @@ class Simulator(private val initial: File?) {
     companion object {
         val KEYS_HELP = """
             Thumbs (front edge):   C back   V record   B stop / arpeggiate   N play / pause   , forward
-            Left little finger:    A step larger    Q step smaller
+            Left little finger:    A step larger    Q step smaller   (section, Braille page, bar, beat, note)
             Right little finger:   P up, M down: everything, each staff, each voice, then the
                                    single notes at the cursor, top to bottom. Each press plays.
                                    Describing names the choice.
@@ -177,7 +191,10 @@ class Simulator(private val initial: File?) {
             Enter:                 describe at the cursor
             Braille keyboard:      F D S = dots 1 2 3,  J K L = dots 4 5 6,  space bar = space
               Space+3 / Space+6    slower / faster
-              Space+2 / Space+5    wider / narrower cells
+              Space+2 / Space+5    wider / narrower cells (widest: one bar per cell)
+              Space+G (1 2 4 5)    go to a bar: type its number (a to j), then Enter
+              Space+1 2 3 / 4 5 6  start / end
+              Space+E (1 5)        cancel: leave number entry, stop speech
               Space+H (1 2 5)      spoken help
               Space+O (1 3 5)      open a score
             F9: developer panel   F10: show or hide the dots   Ctrl+O: open

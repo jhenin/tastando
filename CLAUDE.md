@@ -31,6 +31,10 @@ Braille line encoding.
   change, `./gradlew --stop` (stale toolchain probe in the daemon).
 - `samples/*.musicxml` are original pieces written by `samples/generate.py`
   (`python3 -I samples/generate.py samples`); tests depend on their exact content.
+  `samples/Victoria.mxl` (user-supplied, CPDL, freely distributable) is the long-score test
+  (`LongScoreTest`): 74 bars, four voices, untyped credits only (so no title is read).
+- Speech prefers the Pico engine; the user's speech server runs permanently (`-t 0`), so a newly
+  installed engine appears only after that server restarts. Don't kill it without asking.
 
 ## Code map
 - `core/` pure Kotlin, no AWT/Android (the Android app will reuse it). Times are exact `Frac`
@@ -49,6 +53,13 @@ Braille line encoding.
   send 352+ (decoded as `Route`); the 6's settings provider is locked by firmware 9.0.85194.
 - Scroll key codes known on the 7 only (`0x400000`, `0x1000000`, `0x800000`, `0x2000000`); media
   button codes unknown; Record reportedly acts as Android Back. A probe app is planned to confirm.
+- The final app must package its own SoundFont and synthesiser (requirement from the user); choose
+  a bank whose licence allows redistribution, and use the same bank in the simulator.
+- The app speaks the device's language (`FrenchWords.forLanguage(Locale)`; English otherwise); the
+  voice follows `Words.language`. The simulator does the same from the system locale; `--lang fr`
+  or `MUSIC_TOUCH_LANG=fr` override it for tests. French octaves: middle C = do 3.
+- Sound bank: GeneralUser GS v2.0.3, fetched by `tools/fetch-soundfont.sh` (pinned commit and
+  sha256) into `sounds/` (git-ignored); the simulator loads it first, the app will ship it.
 - Android SDK not installed yet: installing it needs the user to accept Google's licence.
 
 ## Working with this user

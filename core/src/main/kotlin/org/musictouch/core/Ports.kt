@@ -24,6 +24,8 @@ data class Sound(
     val velocity: Int,
     val channel: Int,
     val program: Int,
+    /** Stereo position, 0 (left) to 127 (right); 64 is the centre. */
+    val pan: Int = 64,
 )
 
 /** Short non-speech signals. */

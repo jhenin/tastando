@@ -8,11 +8,19 @@ device, and the music logic that the Android app will reuse.
 
 ```
 ./gradlew :simulator:run --args=samples/little-waltz.musicxml
+./gradlew :simulator:run --args=samples/Victoria.mxl
 ./gradlew test
 ```
 
-Needs a JDK 21. Speech uses `spd-say` (Speech Dispatcher) when it is installed; what is said is
-also shown in the developer panel.
+Run `tools/fetch-soundfont.sh` once: it downloads GeneralUser GS (32 MB, the sound bank the
+device app will ship) into `sounds/`. The simulator speaks the system's language (French or
+English); add `--lang fr` or `--lang en` to choose, e.g.
+`./gradlew :simulator:run --args="--lang fr samples/Victoria.mxl"`.
+
+Needs a JDK 21. Speech uses `spd-say` (Speech Dispatcher) when it is installed, with the SVOX
+Pico voice if the speech server offers it (package `speech-dispatcher-pico`); what is said is
+also shown in the developer panel. Without GeneralUser GS, sound falls back to the system's
+General MIDI bank in `/usr/share/sounds/sf2/`.
 
 ## Controls
 
@@ -25,13 +33,16 @@ little fingers on the scroll keys at each end of the line.
 | Play | `N` | Play from the cursor / pause |
 | Stop | `B` | While playing: stop and go back to where playing started. Otherwise: play the chord at the cursor as an arpeggio |
 | Record | `V` | Unused for now |
-| Left scroll up / down | `A` / `Q` | Larger / smaller step: section, bar, beat, note |
+| Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar, beat, note |
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
 | Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details |
 | Enter | `Enter` | Describe at the cursor |
 | Braille keys dots 1 2 3 / 4 5 6, space | `F D S` / `J K L`, space bar | Chords below |
 | Space + 3 / Space + 6 | | Slower / faster |
-| Space + 2 / Space + 5 | | Wider / narrower cells |
+| Space + 2 / Space + 5 | | Wider / narrower cells; the widest is one bar per cell, a whole piece on a few pages |
+| Space + G (1 2 4 5) | | Go to a bar: type its number (Braille digits, a to j; the number sign is optional), then Enter. The line shows the number as it is typed; any other key cancels |
+| Space + 1 2 3 / Space + 4 5 6 | | Start / end |
+| Space + E (1 5) | | Cancel: leave number entry, stop speech |
 | Space + H (1 2 5) | | Spoken help |
 | Space + O (1 3 5) | | Open a score |
 
@@ -43,6 +54,8 @@ or 40 cells. All bindings are in `core/.../Keys.kt` (`KeyMap.DEFAULT`) and
 
 - One cell per beat by default (Space + 2 / 5 changes it). The left dot column is the first half
   of the cell's time, the right column the second half.
+- At the widest setting each cell is a whole bar. Bar lines are then left out: a thin mark only
+  where a new printed line starts, a thick one at each section.
 - Row 1: notes starting on the first staff. Row 2: on any other staff. Row 3: silence in what
   is heard, dot 3 for the first half, dot 6 for the second, so a silent cell shows the hyphen
   (dots 3-6). A blank cell means a note is still held. Dots 7-8: the cursor.
@@ -63,8 +76,11 @@ holds. They are hypotheses to test with blind musicians.
   translate by subclassing), and `Explorer`, which turns each control into an action. It talks to
   the device only through `BrailleLine`, `Synth` and `Speech` (`Ports.kt`).
 - `simulator/`: the device drawn on screen, with sound from the JDK's MIDI synthesiser.
-- `samples/`: two short original scores used by the tests.
-- `bibliography/`: papers and pages consulted.
+- `samples/`: two short original scores used by the tests, and Victoria's *O magnum mysterium*
+  (four voices, 74 bars; edition by Miguel Astor, CPDL, freely distributable) for a long score.
+- Playback: parts spread from left to right, strong beats a little louder, sung or slurred notes
+  joined, some reverb.
+- `bibliography/`: papers and pages consulted (copyrighted, not in the repository).
 
 ## Not done yet
 
@@ -73,6 +89,9 @@ holds. They are hypotheses to test with blind musicians.
   scroll keys reach an app on the BrailleSense 6 is not yet confirmed.
 - First and second endings are announced but not marked on the line; playback follows the
   written order without taking repeats.
+- Sound on the device: Android offers no General MIDI synthesiser an app can play notes on, so
+  the app must ship its own synthesiser and sound bank (a SoundFont). The simulator should use
+  the same bank so that what is tested is what is heard.
 - Time-wise MusicXML, percussion (approximate), mid-bar changes of key or meter.
 
 ## Trial script (draft)

@@ -1,0 +1,192 @@
+package org.musictouch.core
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ExplorerTest {
+    private val line = FakeLine()
+    private val synth = FakeSynth()
+    private val speech = FakeSpeech()
+    private val ex = Explorer(line, synth, speech).also { it.load(Fixtures.waltz) }
+
+    private fun press(k: DeviceKey) = ex.press(k)
+    private val back = DeviceKey.Media(MediaButton.BACK)
+    private val forward = DeviceKey.Media(MediaButton.FORWARD)
+    private val play = DeviceKey.Media(MediaButton.PLAY)
+    private val stop = DeviceKey.Media(MediaButton.STOP)
+
+    @Test fun opensAndMoves() {
+        assertEquals("Little Waltz, 7 bars.", speech.said.last())
+        press(forward)
+        assertEquals(f(1), ex.cursor)
+        assertEquals(setOf(71, 43), synth.plays.last().map { it.midi }.toSet())
+        press(back); press(back)
+        assertEquals(f(0), ex.cursor)
+        assertEquals(Cue.EDGE, synth.cues.last())
+    }
+
+    @Test fun stepAndLayerKeys() {
+        press(DeviceKey.Scroll(Side.LEFT, up = true))
+        assertEquals(Step.BEAT, ex.step)
+        assertEquals("by beat", speech.said.last())
+        repeat(3) { press(DeviceKey.Scroll(Side.LEFT, up = true)) }
+        assertEquals(Step.SECTION, ex.step)
+        assertEquals(Cue.EDGE, synth.cues.last())
+        press(forward)
+        assertEquals(f(10), ex.cursor)
+
+        press(DeviceKey.Scroll(Side.RIGHT, up = false))
+        assertEquals(Layer.OneStaff(0), ex.layer)
+        press(DeviceKey.Scroll(Side.RIGHT, up = true))
+        assertEquals(Layer.All, ex.layer)
+    }
+
+    private val down = DeviceKey.Scroll(Side.RIGHT, up = false)
+    private val up = DeviceKey.Scroll(Side.RIGHT, up = true)
+
+    @Test fun oneVerticalAxisDownToSingleNotes() {
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(4))))
+        val said = speech.said.size
+        val heard = ArrayList<Set<Int>>()
+        repeat(9) { press(down); heard += synth.plays.last().map { it.midi }.toSet() }
+        assertEquals(said, speech.said.size, "moving along the axis says nothing")
+        // Right hand, voice 1, voice 2 (silent here: a rest cue, nothing new played), left hand,
+        // then the chord's notes from the top: A5, C4, A3, F sharp 3, D3.
+        assertEquals(setOf(81), heard[0])
+        assertEquals(Layer.OneStaff(1), ex.layers[4])
+        assertEquals(setOf(50, 54, 57, 60), heard[3])
+        assertEquals(listOf(81, 60, 57, 54, 50).map { setOf(it) }, heard.subList(4, 9))
+        assertTrue(Cue.REST in synth.cues)
+        press(down)
+        assertEquals(Cue.EDGE, synth.cues.last(), "nothing below the lowest note")
+
+        // On a note, the line shows that note's staff; moving on keeps following it.
+        assertEquals(50, ex.focusedNote!!.soundingMidi)
+        assertEquals(Layer.OneStaff(1), ex.layer)
+        press(forward)
+        assertEquals(null, ex.focusedNote)
+        assertEquals(Layer.OneStaff(1), ex.layer)
+        assertEquals(f(6), ex.cursor, "the left hand's next note")
+
+        // Going up from the first note goes back to the last layer.
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(4))))
+        press(down) // still on the left hand: one step down is the top note, A5
+        assertEquals(81, ex.focusedNote!!.soundingMidi)
+        assertEquals(Layer.OneVoice("0:1", 0, 1), ex.layer, "A5's own voice")
+        press(up)
+        assertEquals(null, ex.focusedNote)
+        assertEquals(Layer.OneStaff(1), ex.layer)
+    }
+
+    @Test fun describingNamesTheChoice() {
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(10))))
+        repeat(3) { press(down) } // right hand, voice 1, voice 2
+        ex.press(DeviceKey.Enter())
+        assertEquals("bar 4. right hand, voice 2: C 5, dotted half.", speech.said.last())
+        press(down); press(down) // left hand, then the top note E5
+        ex.press(DeviceKey.Enter())
+        assertEquals("bar 4. right hand: E 5, half.", speech.said.last())
+    }
+
+    @Test fun switchingWhilePlayingKeepsPlaying() {
+        press(forward)
+        press(play)
+        synth.onMark(2)
+        press(down)
+        assertTrue(ex.playing, "the music goes on, in the new choice")
+        assertTrue(synth.plays.last().all { it.channel == 0 } && synth.plays.last().none { it.midi < 60 }, "right hand only")
+        press(stop)
+        assertEquals(f(1), ex.cursor, "stop still returns to where playing first started")
+
+        press(play); synth.onMark(1)
+        repeat(4) { press(down) } // voice 1, voice 2, left hand, then a single note
+        assertFalse(ex.playing, "a single note pauses the music")
+        assertEquals(1, synth.plays.last().size)
+    }
+
+    @Test fun playPauseStop() {
+        press(forward)
+        press(play)
+        assertTrue(ex.playing)
+        synth.onMark(2) // marks start at the cursor: 1, 2, 3...
+        assertEquals(f(3), ex.cursor)
+        press(play)
+        assertFalse(ex.playing)
+        assertEquals(f(3), ex.cursor, "pausing keeps the cursor where the music was")
+
+        press(play); synth.onMark(5); press(stop)
+        assertFalse(ex.playing)
+        assertEquals(f(3), ex.cursor, "stop returns to where playing started")
+
+        press(stop) // idle: arpeggiate, low to high
+        val midis = synth.plays.last().sortedBy { it.atMs }.map { it.midi }
+        assertEquals(midis.sorted(), midis)
+    }
+
+    @Test fun navigationWhilePlayingPausesFirst() {
+        press(play); synth.onMark(4)
+        press(forward)
+        assertFalse(ex.playing)
+        assertEquals(f(9, 2), ex.cursor)
+    }
+
+    @Test fun describeAndRoute() {
+        ex.press(DeviceKey.Enter())
+        assertEquals("pickup bar, beat 3. right hand: D 5, quarter. left hand: rest, quarter.", speech.said.last())
+        val cursorCell = ex.currentTimeline!!.cursorCellOnPage(ex.page, ex.cursor)!!
+        press(DeviceKey.Route(cursorCell))
+        assertTrue("key G major" in speech.said.last(), "a second press gives the details")
+
+        val target = ex.currentTimeline!!.cellIndexOf(f(4))
+        press(DeviceKey.Route(target))
+        assertEquals(f(4), ex.cursor)
+        assertEquals(dots(1, 2, 4, 7, 8), line.cells[target].toInt() and 0xFF)
+    }
+
+    @Test fun spaceOneAndFourAreFree() {
+        assertEquals(null, KeyMap.DEFAULT.commandFor(DeviceKey.Chord(dots(1), space = true)))
+        assertEquals(null, KeyMap.DEFAULT.commandFor(DeviceKey.Chord(dots(4), space = true)))
+    }
+
+    @Test fun pageStaysStillDuringPlayback() {
+        val narrowLine = FakeLine(8)
+        val s = FakeSynth()
+        val e = Explorer(narrowLine, s, FakeSpeech()).also { it.load(Fixtures.waltz) }
+        e.press(play)
+        var turns = 0
+        var lastPage = e.page
+        for (i in s.marks.indices) {
+            s.onMark(i)
+            if (e.page != lastPage) { turns++; lastPage = e.page }
+            assertEquals(e.currentTimeline!!.pageOf(e.cursor), e.page)
+            assertTrue(e.currentTimeline!!.cursorCellOnPage(e.page, e.cursor) != null)
+        }
+        assertEquals(e.currentTimeline!!.pageCount - 1, turns)
+        assertEquals(turns, s.cues.count { it == Cue.PAGE })
+    }
+
+    @Test fun everyControlWorksOnBothSamples() {
+        for (score in listOf(Fixtures.waltz, Fixtures.duet)) {
+            val s = FakeSynth()
+            val e = Explorer(FakeLine(), s, FakeSpeech()).also { it.load(score) }
+            val keys = MediaButton.entries.map { DeviceKey.Media(it) } +
+                Side.entries.flatMap { listOf(DeviceKey.Scroll(it, true), DeviceKey.Scroll(it, false)) } +
+                (0 until 32).map { DeviceKey.Route(it) } + DeviceKey.Enter() +
+                (1..6).map { DeviceKey.Chord(dots(it), space = true) }
+            repeat(3) { for (k in keys) { e.press(k); if (e.playing) s.onMark(0) } }
+            for (c in Command.entries) e.execute(c)
+        }
+    }
+
+    @Test fun withoutAScore() {
+        val sp = FakeSpeech()
+        var opened = false
+        val e = Explorer(FakeLine(), FakeSynth(), sp, onOpenRequest = { opened = true })
+        e.press(forward)
+        assertTrue(sp.said.last().startsWith("No score"))
+        e.press(DeviceKey.Chord(dots(1, 3, 5), space = true))
+        assertTrue(opened)
+    }
+}

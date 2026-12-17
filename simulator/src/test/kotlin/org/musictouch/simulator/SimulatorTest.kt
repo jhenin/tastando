@@ -1,0 +1,90 @@
+package org.musictouch.simulator
+
+import org.musictouch.core.Command
+import org.musictouch.core.Cue
+import org.musictouch.core.DeviceKey
+import org.musictouch.core.Explorer
+import org.musictouch.core.KeyMap
+import org.musictouch.core.MediaButton
+import org.musictouch.core.MusicXmlReader
+import org.musictouch.core.Side
+import org.musictouch.core.Sound
+import org.musictouch.core.Speech
+import org.musictouch.core.Synth
+import org.musictouch.core.dots
+import java.awt.event.KeyEvent
+import java.awt.image.BufferedImage
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+class SimulatorTest {
+    private fun keys(vararg codes: Int, emit: (DeviceKey) -> Unit): ChordInput {
+        val input = ChordInput(emit)
+        val k = codes.map { Azerty.keys.getValue(it) }
+        k.forEach(input::press)
+        k.forEach(input::release)
+        return input
+    }
+
+    @Test fun everyDeviceControlHasAKey() {
+        val direct = Azerty.keys.values.filterIsInstance<SimKey.Direct>().map { it.key }.toSet()
+        for (b in MediaButton.entries) assertTrue(DeviceKey.Media(b) in direct, "$b")
+        for (s in Side.entries) for (up in listOf(true, false)) assertTrue(DeviceKey.Scroll(s, up) in direct)
+        assertEquals((1..6).toSet(), Azerty.keys.values.filterIsInstance<SimKey.Dot>().map { it.dot }.toSet())
+        for (k in Azerty.keys.values) assertNotNull(Azerty.label(k))
+        // The plan's placement: little fingers A/Q and P/M, thumbs on C V B N ,
+        assertEquals(SimKey.Direct(DeviceKey.Scroll(Side.LEFT, true)), Azerty.keys[KeyEvent.VK_A])
+        assertEquals(SimKey.Direct(DeviceKey.Media(MediaButton.PLAY)), Azerty.keys[KeyEvent.VK_N])
+        assertEquals(SimKey.Direct(DeviceKey.Media(MediaButton.FORWARD)), Azerty.keys[KeyEvent.VK_COMMA])
+    }
+
+    @Test fun chordsComeOutWhenAllKeysAreReleased() {
+        val got = ArrayList<DeviceKey>()
+        keys(KeyEvent.VK_SPACE, KeyEvent.VK_F, KeyEvent.VK_S, KeyEvent.VK_K) { got += it }
+        assertEquals(listOf<DeviceKey>(DeviceKey.Chord(dots(1, 3, 5), space = true)), got)
+        assertEquals(Command.OPEN, KeyMap.DEFAULT.commandFor(got.single()))
+
+        got.clear()
+        val input = ChordInput { got += it }
+        val n = Azerty.keys.getValue(KeyEvent.VK_N)
+        input.press(n); input.press(n) // a held key does not repeat
+        input.release(n)
+        assertEquals(listOf<DeviceKey>(DeviceKey.Media(MediaButton.PLAY)), got)
+    }
+
+    @Test fun rightScrollKeysActOnPress() {
+        val got = ArrayList<DeviceKey>()
+        val input = ChordInput { got += it }
+        input.press(Azerty.keys.getValue(KeyEvent.VK_M))
+        assertEquals(listOf<DeviceKey>(DeviceKey.Scroll(Side.RIGHT, up = false)), got, "no waiting for the release")
+        input.release(Azerty.keys.getValue(KeyEvent.VK_M))
+        assertEquals(1, got.size)
+    }
+
+    @Test fun drawsThePreview() {
+        System.setProperty("java.awt.headless", "true")
+        val input = ChordInput {}
+        val view = DeviceView(32, input)
+        val synth = object : Synth {
+            override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {}
+            override fun stop() {}
+            override fun cue(cue: Cue) {}
+        }
+        val speech = object : Speech { override fun say(text: String) {} ; override fun stop() {} }
+        val ex = Explorer(view.line, synth, speech)
+        view.explorer = ex
+        ex.load(MusicXmlReader.read(File(System.getProperty("samples"), "little-waltz.musicxml").readBytes()))
+        repeat(6) { ex.press(DeviceKey.Media(MediaButton.FORWARD)) }
+        input.press(Azerty.keys.getValue(KeyEvent.VK_N))
+        val size = view.preferredSize
+        view.setSize(size)
+        val img = BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_RGB)
+        view.paint(img.createGraphics())
+        val dir = File(System.getProperty("previews")).apply { mkdirs() }
+        ImageIO.write(img, "png", File(dir, "device.png"))
+    }
+}

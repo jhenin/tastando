@@ -1,0 +1,37 @@
+package org.musictouch.core
+
+import java.io.File
+
+object Fixtures {
+    private val dir = File(System.getProperty("samples") ?: "../samples")
+    fun bytes(name: String) = File(dir, name).readBytes()
+    val waltz: Score by lazy { MusicXmlReader.read(bytes("little-waltz.musicxml")) }
+    val duet: Score by lazy { MusicXmlReader.read(bytes("duet-six-eight.musicxml")) }
+}
+
+fun f(n: Int, d: Int = 1) = Frac.of(n, d)
+
+class FakeLine(override val width: Int = 32) : BrailleLine {
+    var cells = ByteArray(width)
+    override fun show(cells: ByteArray) { this.cells = cells.copyOf() }
+}
+
+class FakeSynth : Synth {
+    val plays = ArrayList<List<Sound>>()
+    val cues = ArrayList<Cue>()
+    var marks: List<Double> = emptyList()
+    var onMark: (Int) -> Unit = {}
+    var onDone: () -> Unit = {}
+    var stops = 0
+    override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {
+        plays += sounds; marks = marksMs; this.onMark = onMark; this.onDone = onDone
+    }
+    override fun stop() { stops++; onMark = {}; onDone = {} }
+    override fun cue(cue: Cue) { cues += cue }
+}
+
+class FakeSpeech : Speech {
+    val said = ArrayList<String>()
+    override fun say(text: String) { said += text }
+    override fun stop() {}
+}

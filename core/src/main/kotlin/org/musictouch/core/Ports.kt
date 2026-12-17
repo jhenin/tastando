@@ -1,0 +1,62 @@
+package org.musictouch.core
+
+/*
+ * What the core needs from a device. The simulator and the Android app each provide these.
+ *
+ * Threading: the core is not thread-safe. Call [Explorer] from one thread only, and deliver
+ * every callback below on that same thread (the UI thread in practice).
+ */
+
+/** The refreshable Braille line. */
+interface BrailleLine {
+    /** How many cells the line has. */
+    val width: Int
+
+    /** Shows [cells], one byte per cell: bit 0 is dot 1 ... bit 7 is dot 8. */
+    fun show(cells: ByteArray)
+}
+
+/** One note to sound, timed from the start of a [Synth.play] call. */
+data class Sound(
+    val atMs: Double,
+    val durationMs: Double,
+    val midi: Int,
+    val velocity: Int,
+    val channel: Int,
+    val program: Int,
+)
+
+/** Short non-speech signals. */
+enum class Cue {
+    /** Nothing further in that direction. */
+    EDGE,
+    /** The cursor is on silence. */
+    REST,
+    /** The Braille line shows a new page. */
+    PAGE,
+}
+
+interface Synth {
+    /**
+     * Plays [sounds], replacing whatever is playing. Calls [onMark] with i when the time
+     * [marksMs] [i] is reached, and [onDone] once everything has ended, unless [stop] or another
+     * [play] came first.
+     */
+    fun play(
+        sounds: List<Sound>,
+        marksMs: List<Double> = emptyList(),
+        onMark: (Int) -> Unit = {},
+        onDone: () -> Unit = {},
+    )
+
+    fun stop()
+
+    fun cue(cue: Cue)
+}
+
+interface Speech {
+    /** Says [text], cutting off anything still being said. */
+    fun say(text: String)
+
+    fun stop()
+}

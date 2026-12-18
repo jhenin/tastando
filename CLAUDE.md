@@ -20,6 +20,9 @@ Braille line encoding.
   *excessive* empty space, not blank cells: held notes are long and common, rests rarer, so
   blank = rest. No bar-line cells; one full cell ends
   the score. The line only maps time: never encode the music itself in Braille, it is heard.
+- **One set of line conventions for all countries** (the app will be international): note and held
+  cells are lower cells that read as the same punctuation in most tables (2-6 "?", 2-5 ":", 3-6
+  "-"); only bar cells vary. Check changes with the simulator's reading line, in several tables.
 - Pages start on a bar and never shift while the cursor stays on them (no moving dots under fingers).
 - Speech only on demand (describe); moves and selections are heard, not spoken. Music pauses for a
   description; the short step and speed confirmations are spoken over the music, which goes on.

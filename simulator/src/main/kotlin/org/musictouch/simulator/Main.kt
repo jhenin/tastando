@@ -126,6 +126,15 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
                 accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0)
                 addActionListener { view.showReading = isSelected }
             })
+            add(JMenu("Braille reading table").also { menu ->
+                val tables = ButtonGroup()
+                for (t in BrailleReader.TABLES) {
+                    val item = JRadioButtonMenuItem(t.label, t == view.reader?.table)
+                    item.addActionListener { view.reader?.close(); view.reader = BrailleReader(t) }
+                    tables.add(item)
+                    menu.add(item)
+                }
+            })
             addSeparator()
             val group = ButtonGroup()
             for (cells in listOf(20, 32, 40)) {
@@ -202,7 +211,7 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
               Space+E (1 5)        cancel: leave number entry, stop speech
               Space+H (1 2 5)      spoken help
               Space+O (1 3 5)      open a score
-            F9: developer panel   F10: show or hide the dots   F11: standard Braille reading   Ctrl+O: open
+            F9: developer panel   F10: show or hide the dots   F11: standard Braille reading (table: View menu)   Ctrl+O: open
         """.trimIndent()
     }
 }

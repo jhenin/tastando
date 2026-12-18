@@ -82,6 +82,21 @@ class SimulatorTest {
         BrailleReader("en").use { assertEquals(listOf("-", "a"), it.read(intArrayOf(0x24, 0x01))) }
     }
 
+    @Test fun commonCellsReadAlikeInManyCountries() {
+        val probe = BrailleReader("fr")
+        org.junit.jupiter.api.Assumptions.assumeTrue(probe.available, "liblouis for Python (python3-louis) is needed")
+        probe.close()
+        val d = org.musictouch.core.LineConventions.DEFAULT
+        val held = d.heldFirst or d.heldSecond
+        val quarter = d.noteFirst or d.heldSecond
+        for (t in BrailleReader.TABLES) BrailleReader(t).use { r ->
+            assertTrue(r.available, "${t.file} loads")
+            val (h, q) = r.read(intArrayOf(held, quarter))!!
+            assertTrue(h == "-" || h == "\u00ad", "${t.label}: a held note reads as a hyphen, not '$h'")
+            if (t.file.take(2) in listOf("fr", "de", "it", "pt", "sv")) assertEquals("?", q, "${t.label}: a quarter note")
+        }
+    }
+
     @Test fun drawsThePreview() {
         System.setProperty("java.awt.headless", "true")
         val input = ChordInput {}

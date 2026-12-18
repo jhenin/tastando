@@ -2,25 +2,29 @@
 
 A score explorer for blind musicians, for the HIMS BrailleSense 6. The music is heard; the
 Braille line only shows a map of time under the fingers. Prototype stage: a PC simulator of the
-device, and the music logic that the Android app will reuse.
+device, the music logic that the Android app will reuse, and a probe app to learn what the real
+device sends.
 
 ## Run
 
 ```
+tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
 ./gradlew :simulator:run --args=samples/little-waltz.musicxml
-./gradlew :simulator:run --args=samples/Victoria.mxl
+./gradlew :simulator:run --args="--lang fr samples/Victoria.mxl"
 ./gradlew test
+./gradlew :probe:assembleDebug      # probe/build/helper/music-touch-probe.apk
 ```
 
-Run `tools/fetch-soundfont.sh` once: it downloads GeneralUser GS (32 MB, the sound bank the
-device app will ship) into `sounds/`. The simulator speaks the system's language (French or
-English); add `--lang fr` or `--lang en` to choose, e.g.
-`./gradlew :simulator:run --args="--lang fr samples/Victoria.mxl"`.
-
-Needs a JDK 21. Speech uses `spd-say` (Speech Dispatcher) when it is installed, with the SVOX
-Pico voice if the speech server offers it (package `speech-dispatcher-pico`); what is said is
-also shown in the developer panel. Without GeneralUser GS, sound falls back to the system's
-General MIDI bank in `/usr/share/sounds/sf2/`.
+- Needs a JDK 21. The Android modules (`probe/`) build only when an Android SDK is found
+  (`local.properties` with `sdk.dir=...`, or `ANDROID_HOME`); the rest builds without it.
+- Language: like the app, which will follow the device's language, the simulator follows the
+  system's (French or English); `--lang fr|en` or `MUSIC_TOUCH_LANG` overrides it.
+- Speech: `spd-say` (Speech Dispatcher), with the SVOX Pico voice when the speech server offers it
+  (package `speech-dispatcher-pico`). What is said is also shown in the developer panel.
+- Sound: GeneralUser GS, the bank the app will ship; without it, the system's General MIDI bank in
+  `/usr/share/sounds/sf2/`.
+- The reading line under the simulated Braille display needs liblouis for Python
+  (`python3-louis`).
 
 ## Controls
 
@@ -46,11 +50,10 @@ little fingers on the scroll keys at each end of the line.
 | Space + H (1 2 5) | | Spoken help |
 | Space + O (1 3 5) | | Open a score |
 
-Simulator only: `F9` developer panel, `F10` hide the dots, `F11` hide the standard Braille
-reading under the line (each cell as French or English Braille text, through liblouis:
-package `python3-louis`), `Ctrl+O` open, View menu for 20, 32
-or 40 cells. All bindings are in `core/.../Keys.kt` (`KeyMap.DEFAULT`) and
-`simulator/.../Keyboard.kt` (`Azerty`).
+Simulator only: `F1` keys, `F9` developer panel (status and piano roll), `F10` hide the dots,
+`F11` hide the reading line, `Ctrl+O` open. View menu: 20, 32 or 40 cells, and the reading line's
+table (French, English, German, Spanish, Italian, Portuguese, Swedish). All bindings are in
+`core/.../Keys.kt` (`KeyMap.DEFAULT`) and `simulator/.../Keyboard.kt` (`Azerty`).
 
 ## The Braille line
 
@@ -66,26 +69,34 @@ half of the cell, the right column the second half. Each row has one meaning:
 | 4 | 7-8 | The cursor |
 
 - One full cell (dots 1 to 6) ends the score.
-- These dots are set in one data file, `core/src/main/resources/org/musictouch/core/braille-line.properties`,
+- At the widest setting each cell is a whole bar, and only sections are marked.
+- The dots are set in one data file, `core/src/main/resources/org/musictouch/core/braille-line.properties`,
   read by the app and the simulator alike. A change that would make two meanings look alike is
   refused when it loads.
-- At the widest setting each cell is a whole bar, and only sections are marked.
-- The line shows fixed pages that start on a bar line. During playback the page stays still and
+- One set for every country: notes and held notes use lower cells that read as the same
+  punctuation in nearly all Braille tables (2-6 "?", 2-5 ":", 3-6 "-"). The simulator shows how
+  each cell reads, under the line, in a chosen country's table.
+- The line shows fixed pages that start at a bar. During playback the page stays still and
   the cursor moves cell by cell, whatever the step size; a short sound marks a page turn. A pause
   leaves the cursor where the music was, and moving on starts from there.
 
 These choices follow Challis and Edwards (2000), *Design principles for tactile interaction*:
-show the shape of the piece, avoid empty space, keep marks simple, no double presses, nothing
-moving under the fingers. Every key acts the instant it is pressed: no double presses, no timed
+show the shape of the piece, avoid excessive empty space (so a blank half is a rest, rarer than a
+held note), keep marks simple, no double presses, nothing moving under the fingers. Every key acts the instant it is pressed: no double presses, no timed
 holds. They are hypotheses to test with blind musicians.
 
 ## Layout
 
 - `core/`: pure Kotlin, no desktop or Android code. MusicXML reading (`MusicXmlReader`), the
-  score model, navigation, the Braille timeline, descriptions (all wording in `Words`, to
-  translate by subclassing), and `Explorer`, which turns each control into an action. It talks to
-  the device only through `BrailleLine`, `Synth` and `Speech` (`Ports.kt`).
-- `simulator/`: the device drawn on screen, with sound from the JDK's MIDI synthesiser.
+  score model, navigation, the Braille timeline (`Timeline`, dots from `LineConventions`),
+  descriptions (all wording in `Words`; French in `FrenchWords`), playback timing (`Playback`),
+  and `Explorer`, which turns each control into an action. It talks to the device only through
+  `BrailleLine`, `Synth` and `Speech` (`Ports.kt`).
+- `simulator/`: the device drawn on screen, with sound from the JDK's MIDI synthesiser, speech
+  from Speech Dispatcher, and the standard Braille reading line (`BrailleReader`).
+- `probe/`: the device probe app (`com.extra.han.musictouch.probe`); instructions for the person
+  running it in `probe/LISEZMOI.md` (French) and `probe/README.md`.
+- `tools/fetch-soundfont.sh`, `sounds/`: the sound bank (downloaded, not in git) and its licence.
 - `samples/`: two short original scores used by the tests, and Victoria's *O magnum mysterium*
   (four voices, 74 bars; edition by Miguel Astor, CPDL, freely distributable) for a long score.
 - Playback: parts spread from left to right, strong beats a little louder, sung or slurred notes
@@ -94,14 +105,14 @@ holds. They are hypotheses to test with blind musicians.
 
 ## Not done yet
 
-- The device probe and the Android app (they need the Android SDK). On the BrailleSense, the
-  keys and the display come from the unofficial `braillesense-sdk`; whether the media buttons and
-  scroll keys reach an app on the BrailleSense 6 is not yet confirmed.
+- The Android app. The probe is built and waits for a run on a real BrailleSense 6: whether the
+  media buttons and scroll keys reach an app there, and with which codes, is not yet confirmed.
+  The keys and the display come through the unofficial `braillesense-sdk`'s service interfaces.
 - First and second endings are announced but not marked on the line; playback follows the
   written order without taking repeats.
 - Sound on the device: Android offers no General MIDI synthesiser an app can play notes on, so
-  the app must ship its own synthesiser and sound bank (a SoundFont). The simulator should use
-  the same bank so that what is tested is what is heard.
+  the app must ship its own synthesiser (TinySoundFont or FluidSynth) with GeneralUser GS, the
+  bank the simulator already plays.
 - Time-wise MusicXML, percussion (approximate), mid-bar changes of key or meter.
 
 ## Trial script (draft)
@@ -115,5 +126,6 @@ controls it needs.
 3. Name the chord at the start of bar 2, then play its notes one at a time with the right scroll keys.
 4. In bar 4, play only voice 2 of the right hand, then only the left hand.
 5. Play from bar 1, pause in bar 3, and say where you stopped.
+6. Open the Victoria. Go to bar 41, then find where the triple-time section starts.
 
 Note the time taken, errors, and the participant's own words, especially on the Braille line.

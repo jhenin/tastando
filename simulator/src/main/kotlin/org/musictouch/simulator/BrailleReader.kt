@@ -12,10 +12,14 @@ import java.util.concurrent.Executors
  * Each cell is read alone, as six dots: dots 7-8 are the cursor on every display. A cell liblouis
  * cannot read as text shows as "·"; a blank cell as a space.
  */
-class BrailleReader(language: String) : AutoCloseable {
-    /** French integral (uncontracted) Braille, or Unified English Braille grade 1. */
-    val table: String = if (language.startsWith("fr")) "fr-bfu-comp6.utb" else "en-ueb-g1.ctb"
-    val label: String = if (language.startsWith("fr")) "French Braille" else "English Braille (UEB)"
+class BrailleReader(val table: Table) : AutoCloseable {
+    /** The default table for a language: French integral Braille, otherwise UEB grade 1. */
+    constructor(language: String) : this(forLanguage(language))
+
+    /** A liblouis table, uncontracted, as a reader of that country reads cells. */
+    data class Table(val file: String, val label: String)
+
+    val label: String get() = table.label
 
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "braille-reader").apply { isDaemon = true } }
     private var process: Process? = null
@@ -30,7 +34,8 @@ class BrailleReader(language: String) : AutoCloseable {
         process = p
         toPython = p.outputStream.bufferedWriter()
         fromPython = p.inputStream.bufferedReader()
-        read(intArrayOf(0x01)) == listOf("a")
+        // Any answer will do: liblouis is there and reads this table (dot 1 is not "a" everywhere).
+        read(intArrayOf(0x01)) != null
     } catch (_: Exception) {
         false
     }
@@ -44,7 +49,7 @@ class BrailleReader(language: String) : AutoCloseable {
             val w = toPython ?: return null
             val r = fromPython ?: return null
             try {
-                w.write(table + " " + missing.joinToString(",") { Integer.toHexString(it) } + "\n")
+                w.write(table.file + " " + missing.joinToString(",") { Integer.toHexString(it) } + "\n")
                 w.flush()
                 val answer = r.readLine() ?: return null
                 answer.split('\u001f').zip(missing).forEach { (text, cell) -> cache[cell] = shown(text) }
@@ -72,9 +77,22 @@ class BrailleReader(language: String) : AutoCloseable {
         process?.destroy()
     }
 
-    private companion object {
+    companion object {
+        /** Uncontracted tables of several countries: the line is one set for all of them. */
+        val TABLES = listOf(
+            Table("fr-bfu-comp6.utb", "French Braille"),
+            Table("en-ueb-g1.ctb", "English Braille (UEB)"),
+            Table("de-g0.utb", "German Braille"),
+            Table("es-g1.ctb", "Spanish Braille"),
+            Table("it-it-comp6.utb", "Italian Braille"),
+            Table("pt-pt-g1.utb", "Portuguese Braille"),
+            Table("sv-g0.utb", "Swedish Braille"),
+        )
+
+        fun forLanguage(language: String): Table = TABLES.firstOrNull { it.file.startsWith(language.take(2) + "-") } ?: TABLES[1]
+
         // Reads lines "<table> <hex>,<hex>,…" and answers each cell's back-translation, separated by U+001F.
-        const val SCRIPT = """
+        private const val SCRIPT = """
 import sys, louis
 for line in sys.stdin:
     table, cells = line.split()

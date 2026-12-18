@@ -181,18 +181,11 @@ class ExplorerTest {
         assertEquals(f(9, 2), ex.cursor)
     }
 
-    @Test fun barLinePressedAgainSaysTheBarNumber() {
-        val barLine = ex.currentTimeline!!.cellIndexOf(f(4)) - 1 // the bar line before bar 2
-        assertTrue(ex.currentTimeline!!.pageCells(0)[barLine] is Timeline.Cell.Mark)
-        press(DeviceKey.Route(barLine))
-        assertEquals(f(4), ex.cursor)
-        val plays = synth.plays.size
-        val said = speech.said.size
-        press(DeviceKey.Route(barLine))
-        assertEquals("bar 2", speech.said.last())
-        assertEquals(said + 1, speech.said.size)
-        assertEquals(plays, synth.plays.size, "nothing played again")
-        assertEquals(f(4), ex.cursor)
+    @Test fun theEndCellSaysTheEnd() {
+        val end = ex.currentTimeline!!.cells.size - 1
+        press(DeviceKey.Route(end))
+        assertEquals("end of the score", speech.said.last())
+        assertEquals(f(0), ex.cursor, "the cursor stays")
     }
 
     @Test fun describeAndRoute() {
@@ -205,7 +198,7 @@ class ExplorerTest {
         val target = ex.currentTimeline!!.cellIndexOf(f(4))
         press(DeviceKey.Route(target))
         assertEquals(f(4), ex.cursor)
-        assertEquals(dots(1, 2, 4, 7, 8), line.cells[target].toInt() and 0xFF)
+        assertEquals(dots(1, 2, 5, 7, 8), line.cells[target].toInt() and 0xFF)
     }
 
     @Test fun spaceOneAndFourAreFree() {

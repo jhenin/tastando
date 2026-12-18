@@ -2,6 +2,9 @@
 // accept, before the app is written. Logs everything to the screen, logcat and a file in Download.
 plugins { id("com.android.application") }
 
+// The APK's name, as the helper looks for it on the device.
+base { archivesName = "music-touch-probe" }
+
 android {
     // The device's screen reader yields the Braille keys only to com.extra.han.* packages.
     namespace = "com.extra.han.musictouch.probe"
@@ -30,3 +33,11 @@ android {
 dependencies {
     implementation(project(":core"))
 }
+
+// The file handed to the helper, named exactly as the instructions say: build/helper/music-touch-probe.apk.
+val helperApk by tasks.registering(Copy::class) {
+    from(layout.buildDirectory.file("outputs/apk/debug/music-touch-probe-debug.apk"))
+    into(layout.buildDirectory.dir("helper"))
+    rename { "music-touch-probe.apk" }
+}
+tasks.matching { it.name == "assembleDebug" }.configureEach { finalizedBy(helperApk) }

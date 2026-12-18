@@ -35,7 +35,7 @@ little fingers on the scroll keys at each end of the line.
 | Record | `V` | Unused for now |
 | Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar, beat, note |
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
-| Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details. On a bar line: the start of that bar; pressed again, the bar's number |
+| Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details. On the end cell: "end of the score" |
 | Enter | `Enter` | Describe at the cursor |
 | Braille keys dots 1 2 3 / 4 5 6, space | `F D S` / `J K L`, space bar | Chords below |
 | Space + 3 / Space + 6 | | Slower / faster |
@@ -46,21 +46,30 @@ little fingers on the scroll keys at each end of the line.
 | Space + H (1 2 5) | | Spoken help |
 | Space + O (1 3 5) | | Open a score |
 
-Simulator only: `F9` developer panel, `F10` hide the dots, `Ctrl+O` open, View menu for 20, 32
+Simulator only: `F9` developer panel, `F10` hide the dots, `F11` hide the standard Braille
+reading under the line (each cell as French or English Braille text, through liblouis:
+package `python3-louis`), `Ctrl+O` open, View menu for 20, 32
 or 40 cells. All bindings are in `core/.../Keys.kt` (`KeyMap.DEFAULT`) and
 `simulator/.../Keyboard.kt` (`Azerty`).
 
 ## The Braille line
 
-- One cell per beat by default (Space + 2 / 5 changes it). The left dot column is the first half
-  of the cell's time, the right column the second half.
-- At the widest setting each cell is a whole bar. Bar lines are then left out: a thin mark only
-  where a new printed line starts, a thick one at each section.
-- Row 1: notes starting on the first staff. Row 2: on any other staff. Row 3: silence in what
-  is heard, dot 3 for the first half, dot 6 for the second, so a silent cell shows the hyphen
-  (dots 3-6). A blank cell means a note is still held. Dots 7-8: the cursor.
-- Each bar begins with a bar-line cell: dots 1-2-3. A section start (beginning, repeat, double
-  bar, rehearsal mark, new key or meter) has the thick mark, dots 1 to 6, and so does the end.
+Every cell is time: one beat by default (Space + 2 / 5 changes it). The left column is the first
+half of the cell, the right column the second half. Each row has one meaning:
+
+| Row | Dots | Meaning |
+|---|---|---|
+| 1 | 1 | A bar starts here |
+| 1 | 1-4 | A section starts here (beginning, repeat, double bar, rehearsal mark, new key or meter) |
+| 2 | 2 / 5 | A note starts, on any staff (the music itself is heard, not read) |
+| 3 | 3 / 6 | A note still held; a cell held throughout is the hyphen, 3-6. A blank half is a rest |
+| 4 | 7-8 | The cursor |
+
+- One full cell (dots 1 to 6) ends the score.
+- These dots are set in one data file, `core/src/main/resources/org/musictouch/core/braille-line.properties`,
+  read by the app and the simulator alike. A change that would make two meanings look alike is
+  refused when it loads.
+- At the widest setting each cell is a whole bar, and only sections are marked.
 - The line shows fixed pages that start on a bar line. During playback the page stays still and
   the cursor moves cell by cell, whatever the step size; a short sound marks a page turn. A pause
   leaves the cursor where the music was, and moving on starts from there.

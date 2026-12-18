@@ -70,6 +70,7 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
     fun show() {
         view = DeviceView(32, input)
         view.explorer = explorer
+        view.reader = BrailleReader(words.language)
         explorer.addListener { updateStatus(); view.repaint() }
 
         frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
@@ -120,6 +121,10 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
             add(JCheckBoxMenuItem("Show dots", true).apply {
                 accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_F10, 0)
                 addActionListener { view.showDots = isSelected }
+            })
+            add(JCheckBoxMenuItem("Show standard Braille reading", true).apply {
+                accelerator = KeyStroke.getKeyStroke(KeyEvent.VK_F11, 0)
+                addActionListener { view.showReading = isSelected }
             })
             addSeparator()
             val group = ButtonGroup()
@@ -197,7 +202,7 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
               Space+E (1 5)        cancel: leave number entry, stop speech
               Space+H (1 2 5)      spoken help
               Space+O (1 3 5)      open a score
-            F9: developer panel   F10: show or hide the dots   Ctrl+O: open
+            F9: developer panel   F10: show or hide the dots   F11: standard Braille reading   Ctrl+O: open
         """.trimIndent()
     }
 }

@@ -209,7 +209,7 @@ class MainActivity : Activity() {
             say(
                 if (code in 272..303 || code in 352..391) {
                     val cell = if (code >= 352) code - 352 else code - 272
-                    (if (french) "routine " else "routing ") + (cell + 1)
+                    (if (french) "routage " else "routing ") + (cell + 1)
                 } else {
                     short(code)
                 },
@@ -371,14 +371,9 @@ class MainActivity : Activity() {
         introduced = true
         say(
             if (french) {
-                "Sonde Music Touch. Appuyez sur chaque touche une fois, lentement : les quatre touches de défilement, " +
-                    "les cinq boutons de la tranche avant, quelques touches de routine, espace avec des points, entrée. " +
-                    "Chaque touche est nommée. Entrée change les points affichés. Espace Z, ou la touche d'accueil, quitte. " +
-                    "Tout est écrit dans le dossier Téléchargements."
+                "Sonde Music Touch. Appuyez sur chaque touche, une à la fois. Entrée affiche un test. Espace Z quitte."
             } else {
-                "Music Touch probe. Press each key once, slowly: the four scroll keys, the five buttons on the front edge, " +
-                    "a few routing keys, space with dots, enter. Each key is named. Enter changes the dots shown. " +
-                    "Space Z, or Home, leaves. Everything is written to the Download folder."
+                "Music Touch probe. Press each key, one at a time. Enter shows a test. Space Z leaves."
             },
         )
     }

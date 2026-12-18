@@ -31,16 +31,16 @@ class LongScoreTest {
     @Test fun goToBar() {
         chord(1, 2, 4, 5, space = true) // Space+G
         assertEquals("Go to bar: type the number, then Enter.", speech.said.last())
-        assertEquals(Explorer.NUMBER_SIGN, line.cells[0].toInt() and 0xFF, "the line shows the number being typed")
+        assertEquals(ex.lineDots.numberSign, line.cells[0].toInt() and 0xFF, "the line shows the number being typed")
         chord(1, 4, 5) // 4
         chord(1)       // 1
         assertEquals("1", speech.said.last(), "each digit is echoed")
-        assertEquals(listOf(Explorer.NUMBER_SIGN, dots(1, 4, 5), dots(1)), (0..2).map { line.cells[it].toInt() and 0xFF })
+        assertEquals(listOf(ex.lineDots.numberSign, dots(1, 4, 5), dots(1)), (0..2).map { line.cells[it].toInt() and 0xFF })
         press(DeviceKey.Enter())
         assertEquals(bar(41), ex.cursor)
         assertNull(ex.numberEntry)
         assertTrue(synth.plays.last().isNotEmpty(), "the bar's first note is heard")
-        assertNotEquals(Explorer.NUMBER_SIGN, line.cells[0].toInt() and 0xFF, "the time line is back")
+        assertNotEquals(ex.lineDots.numberSign, line.cells[0].toInt() and 0xFF, "the time line is back")
 
         chord(1, 2, 4, 5, space = true)
         chord(2, 4); chord(2, 4) // 99
@@ -90,10 +90,11 @@ class LongScoreTest {
         val tl = Timeline(Navigation(score), 32, Timeline.BAR_SCALE)
         assertEquals(74, tl.cells.count { it is Timeline.Cell.Slot })
         assertTrue(tl.pageCount <= 4, "the whole piece on a few pages, not ${tl.pageCount}")
-        // Thick marks at the three sections, thin ones at each new printed line.
-        val marks = tl.cells.filterIsInstance<Timeline.Cell.Mark>()
-        assertEquals(listOf(0, 52, 66, 74), marks.filter { it.thick }.map { it.measure })
-        assertTrue(marks.any { !it.thick && score.measures[it.measure].number == "7" })
+        // Only the three sections are marked (dots 1-4): every cell starts a bar here.
+        val all = (0 until tl.pageCount).flatMap { p -> tl.render(p, Layer.All, Frac.ZERO).take(tl.pageCells(p).size) }
+        val marked = all.withIndex().filter { it.index < 74 && it.value.toInt() and 0x09 != 0 }.map { it.index }
+        assertEquals(listOf(0, 52, 66), marked)
+        assertTrue(all.take(74).all { it.toInt() and 0x09 in listOf(0, tl.dots.section) })
         // The widest setting is reached with Space+2 and spoken as one bar.
         repeat(2) { chord(2, space = true) }
         assertEquals("each cell, one bar", speech.said.last())

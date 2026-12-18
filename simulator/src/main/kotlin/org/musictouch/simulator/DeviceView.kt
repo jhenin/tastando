@@ -4,6 +4,7 @@ import org.musictouch.core.BrailleLine
 import org.musictouch.core.DeviceKey
 import org.musictouch.core.Explorer
 import org.musictouch.core.Layer
+import org.musictouch.core.LineConventions
 import org.musictouch.core.MediaButton
 import org.musictouch.core.Note
 import org.musictouch.core.Side
@@ -25,7 +26,8 @@ import javax.swing.JComponent
 /**
  * The BrailleSense seen from above: Braille keyboard, the line with its routing keys and the
  * scroll keys at each end, then the front edge unfolded below it with the media buttons.
- * Under it, the developer's piano roll, drawn in the same columns as the cells.
+ * Under the cells, how a Braille reader would read them as text ([reader]). Under it all, the
+ * developer's piano roll, drawn in the same columns as the cells.
  */
 class DeviceView(cells: Int, private val input: ChordInput) : JComponent() {
 
@@ -39,13 +41,33 @@ class DeviceView(cells: Int, private val input: ChordInput) : JComponent() {
 
     private var dots = ByteArray(cells)
 
+    /** Reads the cells as standard Braille text, if liblouis is there. */
+    var reader: BrailleReader? = null; set(v) { field = v; readLine() }
+    var showReading = true; set(v) { field = v; repaint() }
+    private var reading: List<String>? = null
+
     /** The simulated line, as the core sees it. */
     val line: BrailleLine = object : BrailleLine {
         override val width: Int get() = this@DeviceView.cells
         override fun show(cells: ByteArray) {
             dots = cells.copyOf(this@DeviceView.cells)
+            readLine()
             repaint()
         }
+    }
+
+    /** Asks the reader for the current cells; the answer is drawn when it comes, if still current. */
+    private fun readLine() {
+        val r = reader ?: return
+        val shown = dots
+        r.readLater(IntArray(shown.size) { shown[it].toInt() and 0xFF }) { text ->
+            javax.swing.SwingUtilities.invokeLater { if (dots === shown) { reading = text; repaint() } }
+        }
+    }
+
+    /** Reads the current cells now, waiting: for drawing without a window. */
+    fun readNow() {
+        reading = reader?.read(IntArray(dots.size) { dots[it].toInt() and 0xFF })
     }
 
     private class Shape(val rect: Rectangle, val key: SimKey, val label: String, val round: Boolean = false)
@@ -146,12 +168,36 @@ class DeviceView(cells: Int, private val input: ChordInput) : JComponent() {
         g.color = Color(0x1B1D1F)
         g.fillRoundRect(lineX - 8, lineY + 16, lineW + 12, 64, 10, 10)
         for (i in 0 until cells) paintCell(g, i, cellX(i), lineY + 22)
+        if (showReading) paintReading(g)
 
         val held = input.held
         for (s in shapes()) paintKey(g, s, s.key in held)
 
         if (showRoll) paintRoll(g)
     }
+
+    /** Each cell as a reader would read it, under the cell, with the table's name at the left. */
+    private fun paintReading(g: Graphics2D) {
+        val r = reader
+        g.font = Font(Font.SANS_SERIF, Font.PLAIN, 10)
+        g.color = Color(0x9AA0A6)
+        val y = lineY + 97
+        if (r == null || !r.available) {
+            g.drawString("standard Braille reading needs liblouis (package python3-louis)", lineX, y)
+            return
+        }
+        g.drawString(r.label, margin + 10, y)
+        val text = reading ?: return
+        g.font = Font(Font.MONOSPACED, Font.BOLD, 14)
+        g.color = Color(0xE8E2C8)
+        val fm = g.fontMetrics
+        for (i in 0 until minOf(cells, text.size)) {
+            val s = text[i]
+            g.drawString(s, cellX(i) + (cellW - fm.stringWidth(s)) / 2, y + 2)
+        }
+    }
+
+    private val cursorDots get() = explorer?.lineDots?.cursor ?: LineConventions.DEFAULT.cursor
 
     private fun paintCell(g: Graphics2D, i: Int, x: Int, y: Int) {
         val d = dots[i].toInt() and 0xFF
@@ -163,7 +209,8 @@ class DeviceView(cells: Int, private val input: ChordInput) : JComponent() {
             val cy = y + 6 + row * 13.0
             val up = d and (1 shl (dot - 1)) != 0
             if (up && showDots) {
-                g.color = if (row == 3) Color(0xFFB347) else Color(0xF2F2F2)
+                // The cursor's dots in orange, as the conventions file names them.
+                g.color = if (cursorDots and (1 shl (dot - 1)) != 0) Color(0xFFB347) else Color(0xF2F2F2)
                 g.fill(Ellipse2D.Double(cx - r / 2, cy - r / 2, r, r))
             } else {
                 g.color = Color(0x45494E)
@@ -231,14 +278,20 @@ class DeviceView(cells: Int, private val input: ChordInput) : JComponent() {
         for ((i, c) in pageCells.withIndex()) {
             val x = cellX(i)
             when (c) {
-                is Timeline.Cell.Mark -> {
+                is Timeline.Cell.End -> {
                     g.color = Color(0x555555)
-                    g.stroke = BasicStroke(if (c.thick) 3f else 1f)
-                    g.drawLine(x + cellW / 2, y0, x + cellW / 2, y0 + h)
+                    g.stroke = BasicStroke(3f)
+                    g.drawLine(x - cellGap / 2, y0, x - cellGap / 2, y0 + h)
                     g.stroke = BasicStroke(1f)
-                    score.measures.getOrNull(c.measure)?.let { g.drawString(it.number, x + cellW / 2 + 3, y0 + 10) }
                 }
                 is Timeline.Cell.Slot -> {
+                    if (c.barStart) {
+                        g.color = Color(0x555555)
+                        g.stroke = BasicStroke(if (c.sectionStart) 3f else 1f)
+                        g.drawLine(x - cellGap / 2, y0, x - cellGap / 2, y0 + h)
+                        g.stroke = BasicStroke(1f)
+                        g.drawString(score.measures[c.measure].number, x + 2, y0 + 10)
+                    }
                     if (i == cursorCell) {
                         g.color = Color(0x33FFB347, true)
                         g.fillRect(x - cellGap / 2, y0, cellW + cellGap, h)

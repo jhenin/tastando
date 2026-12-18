@@ -14,6 +14,8 @@ class Explorer(
     private val keyMap: KeyMap = KeyMap.DEFAULT,
     /** Called when the person asks to open a score; the host shows its file picker. */
     private val onOpenRequest: () -> Unit = {},
+    /** What each dot of the line means: `braille-line.properties`. */
+    val lineDots: LineConventions = LineConventions.DEFAULT,
 ) {
     var score: Score? = null; private set
     private var nav: Navigation? = null
@@ -79,7 +81,7 @@ class Explorer(
 
     private fun buildTimeline() {
         val s = score ?: return
-        timeline = Timeline(nav!!, line.width, scale)
+        timeline = Timeline(nav!!, line.width, scale, lineDots)
         page = timeline!!.pageOf(cursor.coerceAtMost(s.end))
         refreshLine()
     }
@@ -105,8 +107,8 @@ class Explorer(
     private fun typeNumber(key: DeviceKey): Boolean {
         when {
             key is DeviceKey.Chord && !key.space -> {
-                if (key.dots != NUMBER_SIGN) {
-                    val d = DIGIT_OF[key.dots]
+                if (key.dots != lineDots.numberSign) {
+                    val d = lineDots.digitOf[key.dots]
                     if (d == null) synth.cue(Cue.EDGE) else { numberEntry += d; say(words.digit(d)) }
                 }
                 refreshLine()
@@ -178,15 +180,13 @@ class Explorer(
         if (tl == null) { say(words.noScore()); return }
         if (tl.cursorCellOnPage(page, cursor) == cell) { execute(Command.DESCRIBE); return }
         describeLevel = 0
-        val target = tl.routeTarget(page, cell, layer)
-        if (target == null) { synth.cue(Cue.EDGE); return }
-        // A bar line pressed again, the cursor already at its bar: just the bar's number.
-        val mark = tl.pageCells(page)[cell] as? Timeline.Cell.Mark
-        if (mark != null && target == cursor && focusedNote == null) {
+        if (tl.pageCells(page).getOrNull(cell) is Timeline.Cell.End) {
             if (playing) pause()
-            say(describer!!.barNumber(mark.measure))
+            say(words.endOfScore())
             return
         }
+        val target = tl.routeTarget(page, cell, layer)
+        if (target == null) { synth.cue(Cue.EDGE); return }
         if (playing) pause()
         setCursor(target)
         audition()
@@ -416,7 +416,7 @@ class Explorer(
         numberEntry?.let { typed ->
             // While typing a bar number, the line shows it: number sign, then the digits.
             val cells = ByteArray(line.width)
-            (listOf(NUMBER_SIGN) + typed.map { DIGITS.getValue(it) }).take(line.width)
+            (listOf(lineDots.numberSign) + typed.map { lineDots.digits.getValue(it) }).take(line.width)
                 .forEachIndexed { i, d -> cells[i] = d.toByte() }
             line.show(cells)
             return
@@ -436,12 +436,5 @@ class Explorer(
     companion object {
         val SPEEDS = listOf(0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0)
 
-        /** Braille digits: the letters a to j, after the number sign (dots 3-4-5-6). */
-        val NUMBER_SIGN = dots(3, 4, 5, 6)
-        val DIGITS = mapOf(
-            '1' to dots(1), '2' to dots(1, 2), '3' to dots(1, 4), '4' to dots(1, 4, 5), '5' to dots(1, 5),
-            '6' to dots(1, 2, 4), '7' to dots(1, 2, 4, 5), '8' to dots(1, 2, 5), '9' to dots(2, 4), '0' to dots(2, 4, 5),
-        )
-        private val DIGIT_OF = DIGITS.entries.associate { (k, v) -> v to k }
     }
 }

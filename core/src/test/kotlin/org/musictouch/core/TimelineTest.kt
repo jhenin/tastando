@@ -9,36 +9,41 @@ class TimelineTest {
     private val tl = Timeline(nav, 32, Timeline.DEFAULT_SCALE)
 
     @Test fun cellsAndMarks() {
-        assertEquals(27, tl.cells.size)
+        assertEquals(20, tl.cells.size, "19 beats, then the end cell: no cell for bar lines")
         assertEquals(1, tl.pageCount)
-        val marks = tl.cells.filterIsInstance<Timeline.Cell.Mark>()
-        assertEquals(listOf(true, false, false, false, true, false, false, true), marks.map { it.thick })
+        assertEquals(Timeline.Cell.End, tl.cells.last())
+        val slots = tl.cells.filterIsInstance<Timeline.Cell.Slot>()
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), slots.filter { it.barStart }.map { it.measure })
+        assertEquals(listOf(0, 4), slots.filter { it.sectionStart }.map { it.measure })
         // The pickup bar shows only its last beat.
-        assertEquals(Timeline.Cell.Slot(0, f(0), f(1)), tl.cells[1])
+        assertEquals(Timeline.Cell.Slot(0, f(0), f(1), barStart = true, sectionStart = true), tl.cells[0])
     }
 
     @Test fun dots() {
         val cells = tl.render(0, Layer.All, f(0))
-        assertEquals(Timeline.THICK, cells[0].toInt() and 0xFF)
-        assertEquals(dots(1, 7, 8), cells[1].toInt() and 0xFF)
-        assertEquals(Timeline.THIN, cells[2].toInt() and 0xFF)
-        // Bar 2, beat 1: eighths at 4 and 4.5 in the right hand, a chord at 4 in the left.
+        fun at(i: Int) = cells[i].toInt() and 0xFF
+        // The pickup: a section starts (the score), D5 starts then is held, the cursor is here.
+        assertEquals(dots(1, 4, 2, 6, 7, 8), at(0))
+        // Bar 1: a bar starts, B4 and G2 start, then are held.
+        assertEquals(dots(1, 2, 6), at(1))
+        // Bar 2, beat 1: a bar, and eighths at 4 and 4.5. One row for all staves.
         val i = tl.cellIndexOf(f(4))
-        assertEquals(dots(1, 4, 2), cells[i].toInt() and 0xFF)
-        // The right hand alone loses the left hand's dot.
-        assertEquals(dots(1, 4), tl.render(0, Layer.OneStaff(0), f(0))[i].toInt() and 0xFF)
-        // Silence: bar 5, beat 2 is a hyphen in everything and in voice 2.
-        val silent = tl.cellIndexOf(f(14))
-        assertEquals(dots(3, 6), cells[silent].toInt() and 0xFF)
-        assertEquals(dots(3, 6), tl.render(0, Layer.OneVoice("0:2", 0, 2), f(0))[silent].toInt() and 0xFF)
-        // The pickup's left hand rests: a hyphen there too, under the cursor.
-        assertEquals(dots(3, 6, 7, 8), tl.render(0, Layer.OneStaff(1), f(0))[1].toInt() and 0xFF)
-        // A held note leaves its cell blank: bar 3, beat 3, the tied G5.
-        assertEquals(0, tl.render(0, Layer.OneStaff(0), f(0))[tl.cellIndexOf(f(9))].toInt() and 0xFF)
-        // Bar 2, beat 3 sounds throughout: no silence mark.
-        assertEquals(0, (cells[tl.cellIndexOf(f(6))].toInt() and Timeline.SILENT_FIRST))
-        // No cell is blank except where nothing starts inside a bar.
-        assertTrue(cells.withIndex().filter { it.index < tl.cells.size && tl.cells[it.index] is Timeline.Cell.Mark }.all { it.value.toInt() != 0 })
+        assertEquals(dots(1, 2, 5), at(i))
+        assertEquals(dots(1, 2, 5), tl.render(0, Layer.OneStaff(0), f(0))[i].toInt() and 0xFF)
+        // Bar 4, rehearsal A: a section.
+        assertEquals(tl.dots.section, at(tl.cellIndexOf(f(10))) and tl.dots.section)
+        // A rest is blank: bar 5, beat 2, in everything and in voice 2.
+        val rest = tl.cellIndexOf(f(14))
+        assertEquals(0, at(rest))
+        assertEquals(0, tl.render(0, Layer.OneVoice("0:2", 0, 2), f(0))[rest].toInt() and 0xFF)
+        // The pickup's left hand rests: only the section mark and the cursor.
+        assertEquals(dots(1, 4, 7, 8), tl.render(0, Layer.OneStaff(1), f(0))[0].toInt() and 0xFF)
+        // A note held through a whole cell is the hyphen: bar 3, beat 3, the tied G5.
+        assertEquals(dots(3, 6), tl.render(0, Layer.OneStaff(0), f(0))[tl.cellIndexOf(f(9))].toInt() and 0xFF)
+        // The end: one full cell, which no time cell ever is.
+        assertEquals(tl.dots.end, at(tl.cells.size - 1))
+        assertTrue((0 until tl.cells.size - 1).none { at(it) and 0x3F == tl.dots.end })
+        assertEquals(0, at(tl.cells.size), "after the end, nothing")
     }
 
     @Test fun routingRoundTrip() {
@@ -47,12 +52,14 @@ class TimelineTest {
             for (page in 0 until t.pageCount) {
                 val cells = t.pageCells(page)
                 assertTrue(cells.size <= width)
-                if (page > 0 && cells.first() !is Timeline.Cell.Mark) {
+                if (page > 0 && (cells.first() as? Timeline.Cell.Slot)?.barStart != true && cells.first() != Timeline.Cell.End) {
                     assertTrue(t.pageCells(page - 1).size == width, "only a bar too long for the line is split")
                 }
                 for ((i, c) in cells.withIndex()) {
-                    val target = t.routeTarget(page, i, Layer.All)!!
+                    val target = t.routeTarget(page, i, Layer.All)
+                    if (c is Timeline.Cell.End) assertEquals(null, target)
                     if (c is Timeline.Cell.Slot) {
+                        target!!
                         assertEquals(t.pageStarts[page] + i, t.cellIndexOf(target), "scale $scale width $width cell $i")
                         assertEquals(page, t.pageOf(target))
                     }

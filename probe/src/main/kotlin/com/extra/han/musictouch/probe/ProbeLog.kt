@@ -16,7 +16,7 @@ import java.util.Locale
 class ProbeLog(context: Context, private val show: (String) -> Unit) {
     private val start = System.currentTimeMillis()
     private val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date(start))
-    val fileName = "music-touch-probe-$stamp.txt"
+    val fileName = "music-touch-log-$stamp.txt"
 
     private val file: OutputStream? = try {
         val values = ContentValues().apply {

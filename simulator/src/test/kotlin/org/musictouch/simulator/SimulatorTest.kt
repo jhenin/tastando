@@ -71,6 +71,17 @@ class SimulatorTest {
         MidiSynth().use { assertEquals(bank!!.canonicalFile, it.soundbank?.canonicalFile) }
     }
 
+    @Test fun readsCellsAsStandardBraille() {
+        val fr = BrailleReader("fr")
+        org.junit.jupiter.api.Assumptions.assumeTrue(fr.available, "liblouis for Python (python3-louis) is needed")
+        val d = org.musictouch.core.LineConventions.DEFAULT
+        // The held hyphen reads as a hyphen; a bar with a note, as French integral Braille has it.
+        assertEquals(listOf("-", "a", "b", " ", "é"), fr.read(intArrayOf(d.heldFirst or d.heldSecond, d.bar, d.bar or d.noteFirst, 0, 0x3F)))
+        assertEquals(listOf("a"), fr.read(intArrayOf(d.bar or d.cursor)), "the cursor's dots 7-8 are left out")
+        fr.close()
+        BrailleReader("en").use { assertEquals(listOf("-", "a"), it.read(intArrayOf(0x24, 0x01))) }
+    }
+
     @Test fun drawsThePreview() {
         System.setProperty("java.awt.headless", "true")
         val input = ChordInput {}
@@ -87,6 +98,8 @@ class SimulatorTest {
         ex.load(MusicXmlReader.read(File(System.getProperty("samples"), "little-waltz.musicxml").readBytes()))
         repeat(6) { ex.press(DeviceKey.Media(MediaButton.FORWARD)) }
         input.press(Azerty.keys.getValue(KeyEvent.VK_N))
+        view.reader = BrailleReader("fr")
+        view.readNow()
         val size = view.preferredSize
         view.setSize(size)
         val img = BufferedImage(size.width, size.height, BufferedImage.TYPE_INT_RGB)

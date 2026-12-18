@@ -13,9 +13,13 @@ Braille line encoding.
 
 ## Design rules (decided with the user, from `bibliography/`, mainly Challis & Edwards 2000)
 - Every key acts the instant it is pressed: **no double presses, no timed holds**.
-- **No blank cell for silence**: row 3 marks silence (dot 3 first half, dot 6 second half, hyphen
-  3-6 for both). Blank slot = a note still held. Bar marks: 1-2-3 thin, 1-6 thick (section start).
-  Cursor: dots 7-8 (the usual Braille display convention). Row 1 = first staff, row 2 = others.
+- **Every cell is time, one meaning per row** (columns = halves of the cell): row 1 bars (dot 1
+  bar start, 1-4 section start, read at a glance along the top); row 2 note starts on all staves;
+  row 3 a note still held (hyphen 3-6 when held throughout); a blank half is a rest; row 4 the
+  cursor (dots 7-8, the usual Braille display convention). Challis & Edwards warn against
+  *excessive* empty space, not blank cells: held notes are long and common, rests rarer, so
+  blank = rest. No bar-line cells; one full cell ends
+  the score. The line only maps time: never encode the music itself in Braille, it is heard.
 - Pages start on a bar and never shift while the cursor stays on them (no moving dots under fingers).
 - Speech only on demand (describe); moves and selections are heard, not spoken. Music pauses for a
   description; the short step and speed confirmations are spoken over the music, which goes on.
@@ -29,6 +33,8 @@ Braille line encoding.
 
 ## Build and test
 - `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/little-waltz.musicxml`.
+- `./gradlew :probe:assembleDebug` builds the probe: `probe/build/helper/music-touch-probe.apk`,
+  which the user hands to the helper (the probe's README and LISEZMOI are for that helper only).
 - `SimulatorTest.drawsThePreview` writes `simulator/build/previews/device.png`: read it to check
   the drawing without opening a window. Launching the real simulator speaks aloud (spd-say).
 - JDK 21 from the system (`openjdk-21-jdk`). If Gradle reports a missing compiler after a JDK
@@ -47,6 +53,12 @@ Braille line encoding.
   (all text via `Words`, to be subclassed for French) → `Explorer` (the state machine; every
   control ends in `press`). Device access only through `BrailleLine`, `Synth`, `Speech`
   (`Ports.kt`); single-threaded, callbacks on the caller's thread.
+- The line's dot conventions are data, not code: `core/src/main/resources/org/musictouch/core/
+  braille-line.properties`, loaded by `LineConventions` (which refuses confusable values). The app
+  gets it inside the core library; the simulator draws from it too. Change dots there only.
+- Under the simulated line, each cell as standard Braille text (`BrailleReader`, liblouis via
+  `python3-louis`, French integral or UEB grade 1 by language; dots 7-8 left out): to check the
+  conventions against Braille readers' habits.
 - All bindings in one table: `KeyMap.DEFAULT` (`Keys.kt`); AZERTY mapping in
   `simulator/.../Keyboard.kt` (`Azerty`).
 - Test fakes: `core/src/test/.../Fixtures.kt` (`FakeSynth` lets a test fire playback marks).

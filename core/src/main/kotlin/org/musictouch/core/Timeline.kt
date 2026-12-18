@@ -3,29 +3,44 @@ package org.musictouch.core
 /**
  * The Braille line as a map of time.
  *
- * Each bar is a mark cell (its bar line) followed by slot cells. Within a slot cell the left dot
- * column is the first half of the slot and the right column the second half. Row 1 shows where
- * notes start on the first staff, row 2 on any other staff. Row 3 marks silence in what is heard:
- * dot 3 for a silent first half, dot 6 for a silent second half, so a silent cell shows the hyphen
- * (dots 3-6) and a blank slot only means a note is still held. Row 4 (dots 7-8) is the cursor.
- * A thin mark (dots 1-2-3) is an ordinary bar line; a thick one (dots 1-6) starts a
- * section (start, repeat, double bar, rehearsal mark, new key or meter). One last thick mark ends
- * the score. Pages always start at a bar, so the cells never move under a finger as the cursor
- * moves within a page.
+ * Every cell is time, and each row has one meaning; the left column is the first half of the
+ * cell's time, the right column the second half. Which dots mean what comes from
+ * [LineConventions] (`braille-line.properties`); the defaults:
+ * - Row 1: dot 1 where a bar starts; dots 1-4 where a section starts (start, repeat, double bar,
+ *   rehearsal mark, new key or meter). Read along the top, it shows the bars at a glance.
+ * - Row 2: a note starts, on any staff (the line maps time; the music itself is heard).
+ * - Row 3: a note started earlier is still held, so a cell held throughout is the hyphen (dots
+ *   3-6). A blank half is a rest: nothing sounds in what is heard.
+ * - Row 4 (dots 7-8): the cursor.
  *
- * At the overview scale ([BAR_SCALE]) each cell is a whole bar, its halves the halves of the bar,
- * and mark cells appear only where a section starts (thick) or a new printed line starts (thin),
- * so that a long score fits on a few pages.
+ * One full cell (dots 1 to 6) ends the score: no time cell can look like it, since a half shows
+ * either a note starting or a note held, never both. Pages always start at a bar, so the cells never move under a
+ * finger as the cursor moves within a page.
+ *
+ * At the overview scale ([BAR_SCALE]) each cell is a whole bar, its halves the halves of the bar;
+ * only sections are marked on row 1, so that a long score fits on a few pages.
  */
-class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
+class Timeline(
+    private val nav: Navigation,
+    val width: Int,
+    val scale: Int,
+    val dots: LineConventions = LineConventions.DEFAULT,
+) {
 
     sealed interface Cell {
-        /** The bar line before bar [measure]; [measure] = size for the final one. */
-        data class Mark(val measure: Int, val thick: Boolean) : Cell
-
-        data class Slot(val measure: Int, val start: Frac, val end: Frac) : Cell {
+        /** Time from [start] to [end] in bar [measure]; [barStart] for a bar's first cell. */
+        data class Slot(
+            val measure: Int,
+            val start: Frac,
+            val end: Frac,
+            val barStart: Boolean = false,
+            val sectionStart: Boolean = false,
+        ) : Cell {
             val half: Frac get() = start + (end - start) / 2
         }
+
+        /** After the last bar. */
+        data object End : Cell
     }
 
     private val score = nav.score
@@ -33,60 +48,49 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
 
     /** Every cell of the score, then cut into pages of at most [width] cells. */
     val cells: List<Cell> = buildList {
-        if (scale == BAR_SCALE) {
-            for (m in score.measures) {
-                val prev = score.measures.getOrNull(m.index - 1)
-                val section = m.index in sectionStarts
-                val newLine = prev != null && m.line != null && (m.line != prev.line || m.page != prev.page)
-                if (section || newLine) add(Cell.Mark(m.index, section))
-                add(Cell.Slot(m.index, m.start, m.end))
-            }
-            add(Cell.Mark(score.measures.size, true))
-            return@buildList
-        }
         for (m in score.measures) {
-            add(Cell.Mark(m.index, m.index in sectionStarts))
+            val section = m.index in sectionStarts
+            if (scale == BAR_SCALE) {
+                add(Cell.Slot(m.index, m.start, m.end, barStart = true, sectionStart = section))
+                continue
+            }
             val slot = slotLength(m)
             // Slots are aligned to the full bar, so a pickup bar shows only its last slots.
             val first = (m.offset / slot).floor()
             val last = -((-(m.offset + m.length) / slot).floor()) - 1 // ceiling, minus one
+            var firstOfBar = true
             for (k in first..last) {
                 val s = max(m.start, m.start - m.offset + slot * k.toInt())
                 val e = min(m.end, m.start - m.offset + slot * (k.toInt() + 1))
-                if (e > s) add(Cell.Slot(m.index, s, e))
+                if (e > s) {
+                    add(Cell.Slot(m.index, s, e, barStart = firstOfBar, sectionStart = firstOfBar && section))
+                    firstOfBar = false
+                }
             }
         }
-        add(Cell.Mark(score.measures.size, true))
+        add(Cell.End)
     }
 
-    /** Index in [cells] where each page starts. */
+    /** Index in [cells] where each page starts: whole bars while they fit; a longer bar is split. */
     val pageStarts: List<Int> = run {
         require(width >= 4) { "The line is too short." }
-        val starts = ArrayList<Int>()
-        var i = 0
-        while (i < cells.size) {
-            starts += i
-            var j = i
-            // Take whole bars while they fit.
-            while (j < cells.size) {
-                val barEnd = nextMark(j + 1)
-                val includeFinal = barEnd == cells.size - 1 && barEnd + 1 - i <= width
-                val end = if (includeFinal) barEnd + 1 else barEnd
-                if (end - i <= width) j = end else break
-                if (j >= cells.size) break
+        val starts = arrayListOf(0)
+        var page = 0
+        var a = 0
+        while (a < cells.size) {
+            // The bar starting at a: its cells, or the end cell alone.
+            var b = a + 1
+            while (b < cells.size && sameBar(cells[a], cells[b])) b++
+            when {
+                b - page <= width -> a = b
+                a > page -> { page = a; starts += page }
+                else -> { page += width; starts += page; a = page }
             }
-            // A bar longer than the line is split.
-            if (j == i) j = minOf(i + width, cells.size)
-            i = j
         }
         starts
     }
 
-    private fun nextMark(from: Int): Int {
-        var k = from
-        while (k < cells.size && cells[k] !is Cell.Mark) k++
-        return k
-    }
+    private fun sameBar(x: Cell, y: Cell) = x is Cell.Slot && y is Cell.Slot && x.measure == y.measure
 
     val pageCount: Int get() = pageStarts.size
 
@@ -112,12 +116,7 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
 
     /** The start time of each page, for stepping page by page. */
     val pageStartTimes: List<Frac> by lazy {
-        pageStarts.mapNotNull { i ->
-            when (val c = cells[i]) {
-                is Cell.Mark -> score.measures.getOrNull(c.measure)?.start
-                is Cell.Slot -> c.start
-            }
-        }.distinct()
+        pageStarts.mapNotNull { i -> (cells[i] as? Cell.Slot)?.start }.distinct()
     }
 
     /** The dots of one page, with the cursor at [cursor]. */
@@ -127,10 +126,15 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
         val notes = nav.score.notes.filter { !it.isRest && !it.grace && !it.continuation && layer.includes(it) }
         for ((i, cell) in pageCells(page).withIndex()) {
             var d = when (cell) {
-                is Cell.Mark -> if (cell.thick) THICK else THIN
-                is Cell.Slot -> slotDots(cell, notes)
+                is Cell.End -> dots.end
+                is Cell.Slot -> slotDots(cell, notes) or when {
+                    cell.sectionStart -> dots.section
+                    // In the overview every cell starts a bar: only sections are marked.
+                    cell.barStart && scale != BAR_SCALE -> dots.bar
+                    else -> 0
+                }
             }
-            if (pageStarts[page] + i == cursorCell) d = d or CURSOR
+            if (pageStarts[page] + i == cursorCell) d = d or dots.cursor
             out[i] = d.toByte()
         }
         return out
@@ -139,26 +143,26 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
     private fun slotDots(slot: Cell.Slot, notes: List<Note>): Int {
         var d = 0
         val half = slot.half
-        for (n in notes) {
-            if (n.start < slot.start || n.start >= slot.end) continue
-            val row = minOf(n.staff, 1)
-            val left = n.start < half
-            d = d or (1 shl (row + if (left) 0 else 3))
-        }
-        // Row 3: a half where nothing sounds. A half that starts a note is never silent, so a
-        // slot can never look like a bar mark (dots 1-2-3 or 1-6).
-        if (notes.none { it.start < half && it.soundEnd > slot.start }) d = d or SILENT_FIRST
-        if (notes.none { it.start < slot.end && it.soundEnd > half }) d = d or SILENT_SECOND
+        d = d or half(slot.start, half, notes, dots.noteFirst, dots.heldFirst)
+        d = d or half(half, slot.end, notes, dots.noteSecond, dots.heldSecond)
         return d
     }
 
-    /** Where the routing key above [cellOnPage] takes the cursor, or null for no cell. */
+    /**
+     * One half of a cell, from [from] to [to]: a note starts in it, or else a note started earlier
+     * still sounds as it begins (held), or else nothing: a rest. Never both, so no time cell is
+     * ever full like the end cell.
+     */
+    private fun half(from: Frac, to: Frac, notes: List<Note>, starts: Int, held: Int): Int = when {
+        notes.any { it.start >= from && it.start < to } -> starts
+        notes.any { it.start < from && it.soundEnd > from } -> held
+        else -> 0
+    }
+
+    /** Where the routing key above [cellOnPage] takes the cursor, or null for no cell or the end cell. */
     fun routeTarget(page: Int, cellOnPage: Int, layer: Layer): Frac? {
-        val cell = pageCells(page).getOrNull(cellOnPage) ?: return null
-        return when (cell) {
-            is Cell.Mark -> score.measures.getOrNull(cell.measure)?.start ?: score.measures.last().start
-            is Cell.Slot -> nav.stops(Step.NOTE, layer).firstOrNull { it >= cell.start && it < cell.end } ?: cell.start
-        }
+        val cell = pageCells(page).getOrNull(cellOnPage) as? Cell.Slot ?: return null
+        return nav.stops(Step.NOTE, layer).firstOrNull { it >= cell.start && it < cell.end } ?: cell.start
     }
 
     /** Index on the page of the cell holding the cursor, if it is on [page]. */
@@ -182,10 +186,5 @@ class Timeline(private val nav: Navigation, val width: Int, val scale: Int) {
             return factors[(scale - 1).coerceIn(factors.indices)]
         }
 
-        val THIN = dots(1, 2, 3)
-        val THICK = dots(1, 2, 3, 4, 5, 6)
-        val CURSOR = dots(7, 8)
-        val SILENT_FIRST = dots(3)
-        val SILENT_SECOND = dots(6)
     }
 }

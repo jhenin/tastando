@@ -18,12 +18,10 @@ android {
     buildTypes {
         // For the emulator. Takes chords from adb (see MainActivity).
         debug { ndk { abiFilters += "x86_64" } }
-        // For the device. Signed with this PC's debug key: an update installs over the last version
-        // only if it has the same one.
+        // For the device. Left unsigned: tools/build-device-apk.sh signs it.
         release {
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -64,11 +62,3 @@ val checkFetched = tasks.register("checkFetched") {
     doLast { needed.filterNot { it.exists() }.let { check(it.isEmpty()) { "Missing: $it. Run tools/fetch-soundfont.sh and tools/fetch-fluidsynth-android.sh" } } }
 }
 tasks.named("preBuild") { dependsOn(checkFetched) }
-
-// The file to hand over: build/device/music-touch.apk.
-val deviceApk = tasks.register<Copy>("deviceApk") {
-    dependsOn("assembleRelease")
-    from(layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
-    into(layout.buildDirectory.dir("device"))
-    rename { "music-touch.apk" }
-}

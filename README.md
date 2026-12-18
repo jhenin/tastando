@@ -14,7 +14,8 @@ tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
 
 tools/fetch-fluidsynth-android.sh   # once, for the app: needs the Android NDK
 tools/run-emulator.sh               # the app in the Android emulator, with the PC keys below
-./gradlew :app:deviceApk            # app/build/device/music-touch.apk, for the BrailleSense
+tools/create-signing-key.sh         # once, for the app: then back up the key file it names
+tools/build-device-apk.sh           # app/build/device/music-touch.apk, for the BrailleSense
 ```
 
 - Needs a JDK 21. The app (`app/`) builds only when an Android SDK is found

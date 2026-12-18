@@ -38,8 +38,10 @@ Braille line encoding.
 
 ## Build and test
 - `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/berceaux.mxl`.
-- `./gradlew :app:deviceApk` builds `app/build/device/music-touch.apk` (ARM only, signed with this
-  PC's debug key), which the user hands to the helper (the app's README and LISEZMOI are for that
+- `tools/build-device-apk.sh` builds and signs `app/build/device/music-touch.apk` (ARM only). It asks
+  for the key's password, which only the user knows: they run it, in their own terminal. Never ask
+  for the password, replace the key (`~/.config/music-touch/signing/`) or sign with another. The APK is
+  what the user hands to the helper (the app's README and LISEZMOI are for that
   helper only). Needs `tools/fetch-fluidsynth-android.sh` once (`app/native/`, git-ignored; NDK).
 - `tools/run-emulator.sh [-no-window ...]` runs the debug build (x86_64) in an Android 12 emulator,
   with the simulator's PC keys (`PcKeyboard`). Chords can be injected: `adb shell am broadcast -a

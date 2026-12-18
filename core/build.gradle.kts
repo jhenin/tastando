@@ -9,4 +9,5 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
     systemProperty("samples", rootProject.file("samples").path)
+    systemProperty("testScores", file("src/test/scores").path)
 }

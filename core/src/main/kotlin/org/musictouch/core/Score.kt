@@ -107,9 +107,14 @@ data class Note(
     val end get() = start + duration
 }
 
-enum class DirectionKind { DYNAMIC, WORDS, TEMPO }
+/** A HAIRPIN's text is "crescendo" or "diminuendo". */
+enum class DirectionKind { DYNAMIC, HAIRPIN, WORDS, TEMPO }
 
-data class Direction(val start: Frac, val staff: Int, val kind: DirectionKind, val text: String)
+data class Direction(
+    val start: Frac, val staff: Int, val kind: DirectionKind, val text: String,
+    /** Where a hairpin ends; null for the other kinds. */
+    val end: Frac? = null,
+)
 
 data class Tempo(val start: Frac, val quarterPerMinute: Double)
 
@@ -143,6 +148,19 @@ class Score(
             m.index == 0 || m.rehearsal != null || m.repeatStart || m.keyChanged || m.timeChanged ||
                 (prev != null && (prev.repeatEnd || prev.barlineEnd != Barline.NONE))
         }.map { it.index }
+    }
+
+    /**
+     * The dynamic in force on [staff] at [t], such as "pp", or null before the first one. It counts
+     * for every staff of its part: a piano's marks are written once, by either hand. Only when the
+     * staves are marked at the same moment does each follow its own.
+     */
+    fun dynamicAt(staff: Int, t: Frac): String? {
+        val part = staves[staff].part
+        val marks = directions.filter { it.kind == DirectionKind.DYNAMIC && it.start <= t && staves[it.staff].part == part }
+        val latest = marks.maxOfOrNull { it.start }
+        val inForce = marks.filter { it.start == latest }
+        return (inForce.lastOrNull { it.staff == staff } ?: inForce.lastOrNull())?.text
     }
 
     fun measureAt(t: Frac): Measure {

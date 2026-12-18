@@ -9,7 +9,7 @@ device sends.
 
 ```
 tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
-./gradlew :simulator:run --args=samples/little-waltz.musicxml
+./gradlew :simulator:run --args=samples/berceaux.mxl
 ./gradlew :simulator:run --args="--lang fr samples/Victoria.mxl"
 ./gradlew test
 ./gradlew :probe:assembleDebug      # probe/build/helper/music-touch-probe.apk
@@ -97,10 +97,13 @@ holds. They are hypotheses to test with blind musicians.
 - `probe/`: the device probe app (`com.extra.han.musictouch.probe`); instructions for the person
   running it in `probe/LISEZMOI.md` (French) and `probe/README.md`.
 - `tools/fetch-soundfont.sh`, `sounds/`: the sound bank (downloaded, not in git) and its licence.
-- `samples/`: two short original scores used by the tests, and Victoria's *O magnum mysterium*
-  (four voices, 74 bars; edition by Miguel Astor, CPDL, freely distributable) for a long score.
+- `samples/`: Victoria's *O magnum mysterium* (four voices, 74 bars; edition by Miguel Astor, CPDL,
+  freely distributable) and Fauré's *Les Berceaux* (voice and piano, 37 bars;
+  public domain edition).
+- `core/src/test/scores/`: two short original scores, for the tests only.
 - Playback: parts spread from left to right, strong beats a little louder, sung or slurred notes
-  joined, some reverb.
+  joined, some reverb. Dynamics count for both hands of a piano; hairpins, "cresc." and "dim."
+  change the loudness gradually, from note to note (`Dynamics`).
 - `bibliography/`: papers and pages consulted (copyrighted, not in the repository).
 
 ## Not done yet
@@ -120,11 +123,10 @@ holds. They are hypotheses to test with blind musicians.
 To run with blind musicians, not blindfolded sighted people. Before each task, explain only the
 controls it needs.
 
-1. Open the waltz. Without playing it, say how many bars it has, whether it starts with a pickup,
-   where a section starts, and where there is a repeat.
-2. Find bar 4 and say what the right hand plays there.
+1. Open *Les Berceaux*. Without playing it, say how many bars it has and where a section starts.
+2. Find bar 4 and say what the soprano sings there.
 3. Name the chord at the start of bar 2, then play its notes one at a time with the right scroll keys.
-4. In bar 4, play only voice 2 of the right hand, then only the left hand.
+4. In bar 4, play only the soprano, then only the left hand.
 5. Play from bar 1, pause in bar 3, and say where you stopped.
 6. Open the Victoria. Go to bar 41, then find where the triple-time section starts.
 

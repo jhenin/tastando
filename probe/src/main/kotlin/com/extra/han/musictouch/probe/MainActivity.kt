@@ -132,7 +132,7 @@ class MainActivity : Activity() {
 
     /** The music logic on Android: its XML parser is not the desktop's. */
     private fun checkCore() {
-        for (name in listOf("little-waltz.musicxml", "Victoria.mxl")) {
+        for (name in listOf("berceaux.mxl", "Victoria.mxl")) {
             try {
                 val t0 = System.nanoTime()
                 val score = MusicXmlReader.read(assets.open(name).use { it.readBytes() })
@@ -342,7 +342,7 @@ class MainActivity : Activity() {
     }
 
     /**
-     * Either a real line of the time map (the waltz's first page, cursor on dots 7-8), or a dot
+     * Either a real line of the time map (the Victoria's first page, cursor on dots 7-8), or a dot
      * test: cell 1 dot 1 alone, cell 2 dot 2 alone, up to cell 8 dot 8, then all eight dots.
      */
     private fun showCells(o: IHanOutputService) {
@@ -350,7 +350,7 @@ class MainActivity : Activity() {
             ByteArray(width) { i -> if (i < 8) (1 shl i).toByte() else if (i == 9) 0xFF.toByte() else 0 }
         } else {
             try {
-                val score = MusicXmlReader.read(assets.open("little-waltz.musicxml").use { it.readBytes() })
+                val score = MusicXmlReader.read(assets.open("Victoria.mxl").use { it.readBytes() })
                 Timeline(Navigation(score), width, Timeline.DEFAULT_SCALE).render(0, Layer.All, Frac.ZERO)
             } catch (e: Throwable) {
                 log.line("time map FAILED: $e")
@@ -359,7 +359,7 @@ class MainActivity : Activity() {
         }
         o.displayRawBraille(cells)
         o.brailleCursorPos(-1)
-        log.line("cells (${if (showingDotTest) "dot test" else "waltz, page 1"}): " + cells.joinToString(" ") { dots(it.toInt() and 0xFF) })
+        log.line("cells (${if (showingDotTest) "dot test" else "Victoria, page 1"}): " + cells.joinToString(" ") { dots(it.toInt() and 0xFF) })
     }
 
     private fun dots(bits: Int) = if (bits == 0) "-" else (1..8).filter { bits and (1 shl (it - 1)) != 0 }.joinToString("")

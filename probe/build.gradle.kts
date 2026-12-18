@@ -25,9 +25,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    // The sample scores, to show a real line of the time map on the cells.
+    // The sample scores (freely distributable), to show a real line of the time map on the cells.
     sourceSets.getByName("main").assets.srcDir(rootProject.file("samples"))
-    androidResources { ignoreAssetsPattern = "!*.py" }
+    androidResources { ignoreAssetsPattern = "!.*:!*.mscz" }
 }
 
 dependencies {

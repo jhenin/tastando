@@ -89,9 +89,7 @@ class Describer(private val nav: Navigation, private val words: Words) {
         }
         score.directions.filter { it.start == t && it.kind == DirectionKind.WORDS && it.staff in staves }
             .forEach { out += it.text }
-        val dynamics = staves.mapNotNull { s ->
-            score.directions.lastOrNull { it.kind == DirectionKind.DYNAMIC && it.staff == s && it.start <= t }?.text
-        }.distinct()
+        val dynamics = staves.mapNotNull { score.dynamicAt(it, t) }.distinct()
         if (dynamics.isNotEmpty()) out += words.dynamic(dynamics.joinToString(", "))
 
         // The bar.

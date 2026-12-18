@@ -15,6 +15,6 @@ tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 
 tasks.test {
     useJUnitPlatform()
-    systemProperty("samples", rootProject.file("samples").path)
+    systemProperty("testScores", project(":core").file("src/test/scores").path)
     systemProperty("previews", layout.buildDirectory.dir("previews").get().asFile.path)
 }

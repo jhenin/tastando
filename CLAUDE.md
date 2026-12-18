@@ -37,15 +37,16 @@ Braille line encoding.
 - Before changing an interaction, check it against these rules and ask the user if it conflicts.
 
 ## Build and test
-- `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/little-waltz.musicxml`.
+- `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/berceaux.mxl`.
 - `./gradlew :probe:assembleDebug` builds the probe: `probe/build/helper/music-touch-probe.apk`,
   which the user hands to the helper (the probe's README and LISEZMOI are for that helper only).
 - `SimulatorTest.drawsThePreview` writes `simulator/build/previews/device.png`: read it to check
   the drawing without opening a window. Launching the real simulator speaks aloud (spd-say).
 - JDK 21 from the system (`openjdk-21-jdk`). If Gradle reports a missing compiler after a JDK
   change, `./gradlew --stop` (stale toolchain probe in the daemon).
-- `samples/*.musicxml` are original pieces written by `samples/generate.py`
-  (`python3 -I samples/generate.py samples`); tests depend on their exact content.
+- `core/src/test/scores/*.musicxml` are short original pieces for the tests, which depend on their
+  exact content. `samples/berceaux.mxl` (user-supplied, public domain edition, exported from
+  the `.mscz` by MuseScore): voice and piano, with hairpins.
   `samples/Victoria.mxl` (user-supplied, CPDL, freely distributable) is the long-score test
   (`LongScoreTest`): 74 bars, four voices, untyped credits only (so no title is read).
 - Speech prefers the Pico engine; the user's speech server runs permanently (`-t 0`), so a newly

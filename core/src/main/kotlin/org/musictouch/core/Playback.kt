@@ -1,11 +1,15 @@
 package org.musictouch.core
 
+import kotlin.math.roundToInt
+
 /**
  * Turns notes into [Sound]s: tempo, ties, dynamics, accents, staccato and grace notes, with a
  * little phrasing: strong beats slightly louder, sung or slurred notes held to the next one,
  * and parts spread from left to right so that each voice is easier to follow.
  */
 class Playback(private val score: Score) {
+
+    private val dynamics = Dynamics(score)
 
     /** Grace notes are played this long each, just before their main note. */
     private val graceMs = 70.0
@@ -60,7 +64,7 @@ class Playback(private val score: Score) {
 
     private fun sound(n: Note, atMs: Double, durationMs: Double): Sound {
         val part = score.parts[n.part]
-        var velocity = velocityAt(n.staff, n.start) + metricAccent(n)
+        var velocity = dynamics.velocityAt(n.staff, n.start).roundToInt() + metricAccent(n)
         if (n.articulations.any { it == "accent" || it == "strong-accent" }) velocity += 18
         if (n.grace) velocity -= 10
         return Sound(atMs, durationMs, n.soundingMidi!!, velocity.coerceIn(20, 127), channels[n.part], part.program, pans[n.part])
@@ -85,13 +89,4 @@ class Playback(private val score: Score) {
     /** Sung syllables, slurs and voice sounds are joined to the next note. */
     private fun legato(n: Note): Boolean =
         n.lyric != null || n.slurStart || score.parts[n.part].program in 52..54
-
-    private fun velocityAt(staff: Int, t: Frac): Int {
-        val text = score.directions.lastOrNull { it.kind == DirectionKind.DYNAMIC && it.staff == staff && it.start <= t }?.text
-        return when (text?.substringBefore(' ')) {
-            "pppp" -> 25; "ppp" -> 32; "pp" -> 42; "p" -> 54; "mp" -> 66; "mf" -> 78
-            "f" -> 92; "ff" -> 106; "fff" -> 116; "ffff" -> 124
-            else -> 78
-        }
-    }
 }

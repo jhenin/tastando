@@ -110,7 +110,7 @@ class SimulatorTest {
         val speech = object : Speech { override fun say(text: String) {} ; override fun stop() {} }
         val ex = Explorer(view.line, synth, speech)
         view.explorer = ex
-        ex.load(MusicXmlReader.read(File(System.getProperty("samples"), "little-waltz.musicxml").readBytes()))
+        ex.load(MusicXmlReader.read(File(System.getProperty("testScores"), "little-waltz.musicxml").readBytes()))
         repeat(6) { ex.press(DeviceKey.Media(MediaButton.FORWARD)) }
         input.press(Azerty.keys.getValue(KeyEvent.VK_N))
         view.reader = BrailleReader("fr")

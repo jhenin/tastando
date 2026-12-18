@@ -86,6 +86,8 @@ object MusicXmlReader {
     )
 
     private class RawDirection(val rel: Frac, val staff: Int, val kind: DirectionKind, val text: String)
+    /** One end of a hairpin. [type]: crescendo, diminuendo or stop. */
+    private class RawWedge(val rel: Frac, val staff: Int, val number: String, val type: String)
     private class RawTempo(val rel: Frac, val qpm: Double)
 
     private class RawMeasure(
@@ -93,6 +95,7 @@ object MusicXmlReader {
     ) {
         val notes = ArrayList<RawNote>()
         val directions = ArrayList<RawDirection>()
+        val wedges = ArrayList<RawWedge>()
         val tempos = ArrayList<RawTempo>()
         var reach: Frac = Frac.ZERO
         var repeatStart = false
@@ -192,6 +195,7 @@ object MusicXmlReader {
         val directions = ArrayList<Direction>()
         val tempos = ArrayList<Tempo>()
         for ((p, raw) in raws.withIndex()) {
+            val open = HashMap<String, Direction>() // hairpins begun in this part, by number
             for ((i, m) in raw.measures.withIndex()) {
                 val base = measures[i].start
                 for (n in m.notes) {
@@ -208,6 +212,15 @@ object MusicXmlReader {
                 }
                 for (d in m.directions) {
                     directions += Direction(base + d.rel, firstStaff[p] + (d.staff - 1).coerceIn(0, raw.staves - 1), d.kind, d.text)
+                }
+                for (w in m.wedges) {
+                    val at = base + w.rel
+                    if (w.type == "crescendo" || w.type == "diminuendo") {
+                        val staff = firstStaff[p] + (w.staff - 1).coerceIn(0, raw.staves - 1)
+                        open[w.number] = Direction(at, staff, DirectionKind.HAIRPIN, w.type)
+                    } else if (w.type == "stop") {
+                        open.remove(w.number)?.takeIf { it.start < at }?.let { directions += it.copy(end = at) }
+                    }
                 }
                 if (p == 0) for (t in m.tempos) tempos += Tempo(base + t.rel, t.qpm)
             }
@@ -291,7 +304,7 @@ object MusicXmlReader {
                     }
                     "backup" -> pos = max(Frac.ZERO, pos - quarters(el.child("duration")))
                     "forward" -> { pos += quarters(el.child("duration")); if (pos > m.reach) m.reach = pos }
-                    "direction" -> readDirection(el, pos, m)
+                    "direction" -> readDirection(el, pos, max(Frac.ZERO, pos + quarters(el.child("offset"))), m)
                     "sound" -> el.getAttribute("tempo").toDoubleOrNull()?.let { m.tempos += RawTempo(pos, it) }
                     "barline" -> readBarline(el, m)
                     "print" -> {
@@ -361,13 +374,20 @@ object MusicXmlReader {
         )
     }
 
-    private fun readDirection(el: Element, pos: Frac, m: RawMeasure) {
+    /**
+     * [drawn]: [pos] moved by the direction's offset. Hairpins use it, because it is where they
+     * really start and stop; files attach them to a nearby note.
+     */
+    private fun readDirection(el: Element, pos: Frac, drawn: Frac, m: RawMeasure) {
         val staff = el.child("staff")?.text()?.toIntOrNull() ?: 1
         for (dt in el.children("direction-type")) {
             dt.child("rehearsal")?.text()?.takeIf { it.isNotBlank() }?.let { if (m.rehearsal == null) m.rehearsal = it.trim() }
             dt.child("dynamics")?.let { d ->
                 val text = d.childElements().joinToString(" ") { if (it.tagName == "other-dynamics") it.text().orEmpty() else it.tagName }
                 if (text.isNotBlank()) m.directions += RawDirection(pos, staff, DirectionKind.DYNAMIC, text)
+            }
+            dt.children("wedge").forEach {
+                m.wedges += RawWedge(drawn, staff, it.getAttribute("number").ifEmpty { "1" }, it.getAttribute("type"))
             }
             dt.children("words").mapNotNull { it.text()?.trim() }.filter { it.isNotEmpty() }.forEach {
                 m.directions += RawDirection(pos, staff, DirectionKind.WORDS, it)

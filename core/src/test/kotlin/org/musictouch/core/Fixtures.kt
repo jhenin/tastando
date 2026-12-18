@@ -3,8 +3,10 @@ package org.musictouch.core
 import java.io.File
 
 object Fixtures {
-    private val dir = File(System.getProperty("samples") ?: "../samples")
-    fun bytes(name: String) = File(dir, name).readBytes()
+    private val samples = File(System.getProperty("samples") ?: "../samples")
+    /** Short scores written for the tests, which depend on their exact content. */
+    private val testScores = File(System.getProperty("testScores") ?: "src/test/scores")
+    fun bytes(name: String) = listOf(testScores, samples).map { File(it, name) }.first { it.exists() }.readBytes()
     val waltz: Score by lazy { MusicXmlReader.read(bytes("little-waltz.musicxml")) }
     val duet: Score by lazy { MusicXmlReader.read(bytes("duet-six-eight.musicxml")) }
     /** Victoria, O magnum mysterium: four voices, 74 bars (CPDL edition by Miguel Astor, freely distributable). */

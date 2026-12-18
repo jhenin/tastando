@@ -9,6 +9,7 @@ import org.musictouch.core.MediaButton
 import org.musictouch.core.MusicXmlReader
 import org.musictouch.core.Side
 import org.musictouch.core.Sound
+import org.musictouch.core.Swell
 import org.musictouch.core.Speech
 import org.musictouch.core.Synth
 import org.musictouch.core.dots
@@ -65,10 +66,8 @@ class SimulatorTest {
         assertEquals(1, got.size)
     }
 
-    @Test fun loadsGeneralUserWhenFetched() {
-        val bank = MidiSynth.SOUNDBANKS.take(2).firstOrNull { it.canRead() }
-        org.junit.jupiter.api.Assumptions.assumeTrue(bank != null, "run tools/fetch-soundfont.sh")
-        MidiSynth().use { assertEquals(bank!!.canonicalFile, it.soundbank?.canonicalFile) }
+    @Test fun looksForGeneralUserFirst() {
+        assertEquals(listOf("GeneralUser-GS.sf2", "GeneralUser-GS.sf2"), SOUNDBANKS.take(2).map { it.name })
     }
 
     @Test fun readsCellsAsStandardBraille() {
@@ -102,7 +101,7 @@ class SimulatorTest {
         val input = ChordInput {}
         val view = DeviceView(32, input)
         val synth = object : Synth {
-            override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {}
+            override fun play(sounds: List<Sound>, swells: List<Swell>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {}
             override fun stop() {}
             override fun cue(cue: Cue) {}
             override fun positionMs(): Double? = null

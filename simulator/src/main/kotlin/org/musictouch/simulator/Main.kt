@@ -6,6 +6,12 @@ import org.musictouch.core.Explorer
 import org.musictouch.core.MusicXmlException
 import org.musictouch.core.MusicXmlReader
 import org.musictouch.core.FrenchWords
+import org.musictouch.core.Cue
+import org.musictouch.core.Sound
+import org.musictouch.core.Swell
+import org.musictouch.core.Synth
+import org.musictouch.synth.FluidSynth
+import org.musictouch.synth.FluidSynthException
 import java.awt.BorderLayout
 import java.awt.Font
 import java.awt.KeyEventDispatcher
@@ -46,9 +52,46 @@ fun main(args: Array<String>) {
     SwingUtilities.invokeLater { Simulator(file, language).show() }
 }
 
-class Simulator(private val initial: File?, language: String = java.util.Locale.getDefault().language) {
+/** GeneralUser GS, the bank the device app will ship (fetched by tools/fetch-soundfont.sh). */
+private val BANK = File("sounds/GeneralUser-GS.sf2")
+
+/** Where a bank is looked for: from the project root or a module folder, then the system's. */
+internal val SOUNDBANKS: List<File> = listOf(BANK, File("..", BANK.path)) + listOf(
+    "/usr/share/sounds/sf2/FluidR3_GM.sf2",
+    "/usr/share/sounds/sf2/default-GM.sf2",
+    "/usr/share/sounds/sf2/TimGM6mb.sf2",
+).map(::File)
+
+/** FluidSynth, as on the device, or silence if it cannot run. */
+private fun openSynth(): Synth {
+    val bank = SOUNDBANKS.firstOrNull { it.canRead() }
+    try {
+        if (bank == null) throw FluidSynthException("no sound bank: run tools/fetch-soundfont.sh")
+        if (bank.name != BANK.name) {
+            System.err.println("${BANK.name} not found: run tools/fetch-soundfont.sh to hear what the device will play.")
+        }
+        // ALSA first: it starts at once (and shares the card, through PipeWire); PulseAudio was slow to start.
+        return FluidSynth(bank, listOf("alsa", "pulseaudio"), SwingUtilities::invokeLater)
+    } catch (e: FluidSynthException) {
+        System.err.println("No sound: ${e.message}.")
+        return SilentSynth
+    }
+}
+
+/** Plays nothing, and says at once that it is done. */
+private object SilentSynth : Synth {
+    override fun play(sounds: List<Sound>, swells: List<Swell>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) =
+        SwingUtilities.invokeLater(onDone)
+    override fun stop() {}
+    override fun cue(cue: Cue) {}
+    override fun positionMs(): Double? = null
+}
+
+class Simulator(
+    private val initial: File?, language: String = java.util.Locale.getDefault().language,
+) {
     private val frame = JFrame("music-touch simulator: BrailleSense 6")
-    private val synth = MidiSynth()
+    private val synth = openSynth()
     private val words = FrenchWords.forLanguage(language)
     private val speech = SystemSpeech(words.language)
     private lateinit var view: DeviceView
@@ -75,7 +118,7 @@ class Simulator(private val initial: File?, language: String = java.util.Locale.
 
         frame.defaultCloseOperation = JFrame.DISPOSE_ON_CLOSE
         frame.addWindowListener(object : WindowAdapter() {
-            override fun windowClosed(e: WindowEvent) { synth.close(); System.exit(0) }
+            override fun windowClosed(e: WindowEvent) { (synth as? AutoCloseable)?.close(); System.exit(0) }
             override fun windowDeactivated(e: WindowEvent) { input.releaseAll(); view.repaint() }
         })
         frame.jMenuBar = menus()

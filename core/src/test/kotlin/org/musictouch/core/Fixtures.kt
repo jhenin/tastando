@@ -29,7 +29,7 @@ class FakeSynth : Synth {
     var stops = 0
     /** How far the current play has got: set by a test to stand for the clock. */
     var position: Double? = null
-    override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {
+    override fun play(sounds: List<Sound>, swells: List<Swell>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {
         plays += sounds; marks = marksMs; this.onMark = onMark; this.onDone = onDone; position = 0.0
     }
     override fun stop() { stops++; onMark = {}; onDone = {}; position = null }

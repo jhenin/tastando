@@ -65,6 +65,12 @@ Braille line encoding.
 - Under the simulated line, each cell as standard Braille text (`BrailleReader`, liblouis via
   `python3-louis`, French integral or UEB grade 1 by language; dots 7-8 left out): to check the
   conventions against Braille readers' habits.
+- `synth/` (Kotlin/JVM, no AWT/Android): `FluidSynth`, the `Synth` port on libfluidsynth 2.x through
+  JNA (`FluidLib`). Its sequencer times notes on the audio clock; marks and `positionMs` read that
+  clock. Its tests render to memory, without a sound card. MuseScore, Verovio and alphaTab were
+  considered for playback and set aside: our score-to-notes layer (`Playback`, `Dynamics`) stays.
+- Held notes swell by MIDI expression (`Swell`), which can only lower a channel: overlapping notes
+  are struck at the loudest level they will reach. Not for pianos, which keep one level per note.
 - All bindings in one table: `KeyMap.DEFAULT` (`Keys.kt`); AZERTY mapping in
   `simulator/.../Keyboard.kt` (`Azerty`).
 - Test fakes: `core/src/test/.../Fixtures.kt` (`FakeSynth` lets a test fire playback marks).

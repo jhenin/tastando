@@ -24,7 +24,7 @@ class Explorer(
     private var playback: Playback? = null
 
     var cursor: Frac = Frac.ZERO; private set
-    var step: Step = Step.NOTE; private set
+    var step: Step = Step.BAR; private set
     var layerIndex: Int = 0; private set
     var speedIndex: Int = SPEEDS.indexOf(1.0); private set
     var scale: Int = Timeline.DEFAULT_SCALE; private set
@@ -235,11 +235,11 @@ class Explorer(
                     val held = n.soundingAt(layer, cursor)
                     if (held.isEmpty()) { heard = emptyList(); synth.stop(); synth.cue(Cue.REST); return }
                     heard = held
-                    synth.play(pb.sounds(held, cursor, speed, maxMs = 1500.0))
+                    synth.play(pb.perform(held, cursor, speed, maxMs = 1500.0))
                     return
                 }
                 heard = starting
-                synth.play(pb.sounds(starting, cursor, speed, maxMs = 2000.0))
+                synth.play(pb.perform(starting, cursor, speed, maxMs = 2000.0))
                 return
             }
             Step.BEAT -> {
@@ -258,7 +258,7 @@ class Explorer(
         }
         heard = notes.filter { it.start >= cursor }
         if (notes.isEmpty()) { synth.stop(); synth.cue(Cue.REST); return }
-        synth.play(pb.sounds(notes, cursor, speed, to = to))
+        synth.play(pb.perform(notes, cursor, speed, to = to))
     }
 
     /** Where the current play began in the score, and the speed it plays at. */
@@ -300,8 +300,10 @@ class Explorer(
         playSpeed = speed
         playing = true
         heard = n.soundingAt(layer, from)
+        val p = playback!!.perform(notes, from, speed)
         synth.play(
-            playback!!.sounds(notes, from, speed),
+            p.sounds,
+            p.swells,
             marksMs = stops.map { s.millisAt(it, speed) - origin },
             onMark = { i ->
                 if (playing) {
@@ -441,6 +443,8 @@ class Explorer(
     }
 
     private fun changed() = listeners.forEach { it() }
+
+    private fun Synth.play(p: Performance) = play(p.sounds, p.swells)
 
     companion object {
         val SPEEDS = listOf(0.25, 0.33, 0.5, 0.67, 0.75, 1.0, 1.25, 1.5, 2.0)

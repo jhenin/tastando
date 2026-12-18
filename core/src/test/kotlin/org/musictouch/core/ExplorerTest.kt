@@ -9,7 +9,11 @@ class ExplorerTest {
     private val line = FakeLine()
     private val synth = FakeSynth()
     private val speech = FakeSpeech()
-    private val ex = Explorer(line, synth, speech).also { it.load(Fixtures.waltz) }
+    /** Most tests move note by note, two steps below the one at startup. */
+    private val ex = Explorer(line, synth, speech).also {
+        it.load(Fixtures.waltz)
+        repeat(2) { _ -> it.execute(Command.STEP_SMALLER) }
+    }
 
     private fun press(k: DeviceKey) = ex.press(k)
     private val back = DeviceKey.Media(MediaButton.BACK)
@@ -17,8 +21,15 @@ class ExplorerTest {
     private val play = DeviceKey.Media(MediaButton.PLAY)
     private val stop = DeviceKey.Media(MediaButton.STOP)
 
+    @Test fun startsByBar() {
+        val e = Explorer(FakeLine(), FakeSynth(), FakeSpeech()).also { it.load(Fixtures.waltz) }
+        assertEquals(Step.BAR, e.step)
+        e.press(forward)
+        assertEquals(f(1), e.cursor, "the first full bar, after the pickup")
+    }
+
     @Test fun opensAndMoves() {
-        assertEquals("Little Waltz, 7 bars.", speech.said.last())
+        assertEquals("Little Waltz, 7 bars.", speech.said.first())
         press(forward)
         assertEquals(f(1), ex.cursor)
         assertEquals(setOf(71, 43), synth.plays.last().map { it.midi }.toSet())

@@ -28,6 +28,9 @@ data class Sound(
     val pan: Int = 64,
 )
 
+/** From [atMs] on, the notes of [channel] sound at [level] out of 127 (MIDI expression). */
+data class Swell(val atMs: Double, val channel: Int, val level: Int)
+
 /** Short non-speech signals. */
 enum class Cue {
     /** Nothing further in that direction. */
@@ -40,12 +43,14 @@ enum class Cue {
 
 interface Synth {
     /**
-     * Plays [sounds], replacing whatever is playing. Calls [onMark] with i when the time
+     * Plays [sounds], replacing whatever is playing. [swells] change the loudness of notes while
+     * they sound; every channel starts at 127. Calls [onMark] with i when the time
      * [marksMs] [i] is reached, and [onDone] once everything has ended, unless [stop] or another
      * [play] came first.
      */
     fun play(
         sounds: List<Sound>,
+        swells: List<Swell> = emptyList(),
         marksMs: List<Double> = emptyList(),
         onMark: (Int) -> Unit = {},
         onDone: () -> Unit = {},

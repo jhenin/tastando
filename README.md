@@ -21,8 +21,8 @@ tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
   system's (French or English); `--lang fr|en` or `MUSIC_TOUCH_LANG` overrides it.
 - Speech: `spd-say` (Speech Dispatcher), with the SVOX Pico voice when the speech server offers it
   (package `speech-dispatcher-pico`). What is said is also shown in the developer panel.
-- Sound: GeneralUser GS, the bank the app will ship; without it, the system's General MIDI bank in
-  `/usr/share/sounds/sf2/`.
+- Sound: FluidSynth (package `libfluidsynth3`); silent without it. GeneralUser GS is the bank the app will ship; without it, the system's
+  General MIDI bank in `/usr/share/sounds/sf2/`.
 - The reading line under the simulated Braille display needs liblouis for Python
   (`python3-louis`).
 
@@ -37,7 +37,7 @@ little fingers on the scroll keys at each end of the line.
 | Play | `N` | Play from the cursor / pause |
 | Stop | `B` | While playing: stop and go back to where playing started. Otherwise: play the chord at the cursor as an arpeggio |
 | Record | `V` | Unused for now |
-| Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar, beat, note |
+| Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar (at startup), beat, note |
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
 | Routing key | click above a cell | Jump there and hear it (while playing, experiment: the music goes there and plays on); on the cursor's cell: describe, press again for details. On the end cell: "end of the score" |
 | Enter | `Enter` | Describe at the cursor |
@@ -92,8 +92,9 @@ holds. They are hypotheses to test with blind musicians.
   descriptions (all wording in `Words`; French in `FrenchWords`), playback timing (`Playback`),
   and `Explorer`, which turns each control into an action. It talks to the device only through
   `BrailleLine`, `Synth` and `Speech` (`Ports.kt`).
-- `simulator/`: the device drawn on screen, with sound from the JDK's MIDI synthesiser, speech
+- `simulator/`: the device drawn on screen, with sound from `synth/`, speech
   from Speech Dispatcher, and the standard Braille reading line (`BrailleReader`).
+- `synth/`: the synthesiser, FluidSynth (LGPL-2.1) called through JNA; the app will reuse it.
 - `probe/`: the device probe app (`com.extra.han.musictouch.probe`); instructions for the person
   running it in `probe/LISEZMOI.md` (French) and `probe/README.md`.
 - `tools/fetch-soundfont.sh`, `sounds/`: the sound bank (downloaded, not in git) and its licence.
@@ -103,7 +104,8 @@ holds. They are hypotheses to test with blind musicians.
 - `core/src/test/scores/`: two short original scores, for the tests only.
 - Playback: parts spread from left to right, strong beats a little louder, sung or slurred notes
   joined, some reverb. Dynamics count for both hands of a piano; hairpins, "cresc." and "dim."
-  change the loudness gradually, from note to note (`Dynamics`).
+  change the loudness gradually (`Dynamics`): from note to note on a piano, within held notes for
+  voices, strings, winds and organs.
 - `bibliography/`: papers and pages consulted (copyrighted, not in the repository).
 
 ## Not done yet
@@ -114,7 +116,7 @@ holds. They are hypotheses to test with blind musicians.
 - First and second endings are announced but not marked on the line; playback follows the
   written order without taking repeats.
 - Sound on the device: Android offers no General MIDI synthesiser an app can play notes on, so
-  the app must ship its own synthesiser (TinySoundFont or FluidSynth) with GeneralUser GS, the
+  the app must ship FluidSynth (its official Android binaries) with GeneralUser GS, the
   bank the simulator already plays.
 - Time-wise MusicXML, percussion (approximate), mid-bar changes of key or meter.
 

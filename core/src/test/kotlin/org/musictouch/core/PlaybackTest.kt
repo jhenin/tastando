@@ -24,7 +24,7 @@ class PlaybackTest {
 
     /** Right and left hand velocities in each bar. */
     private fun velocities(s: Score): List<Pair<Int, Int>> =
-        Playback(s).sounds(s.notes, Frac.ZERO, 1.0).groupBy { it.atMs }.toSortedMap().values.map { bar ->
+        Playback(s).perform(s.notes, Frac.ZERO, 1.0).sounds.groupBy { it.atMs }.toSortedMap().values.map { bar ->
             bar.single { it.midi == 72 }.velocity to bar.single { it.midi == 48 }.velocity
         }
 
@@ -101,5 +101,38 @@ class PlaybackTest {
         for (w in listOf("cresc.", "cres    -    cen    -    do   poco a poco", "Crescendo", "poco cresc.")) assertEquals(1, Dynamics.signOf(w), w)
         for (w in listOf("(dim.)", "dim. molto", "di - mi - nu - en - do", "decresc.", "diminuendo")) assertEquals(-1, Dynamics.signOf(w), w)
         for (w in listOf("sempre", "senza cresc.", "dolce", "rit.")) assertEquals(null, Dynamics.signOf(w), w)
+    }
+
+    /** A part playing one tied note over two 4/4 bars, p to f in the first; [program] counts from 1. */
+    private fun held(program: Int) = MusicXmlReader.read("""<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>X</part-name>
+        <midi-instrument id="I1"><midi-program>$program</midi-program></midi-instrument></score-part></part-list><part id="P1">
+        <measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>
+        <direction><direction-type><dynamics><p/></dynamics></direction-type></direction>
+        <direction><direction-type><wedge type="crescendo"/></direction-type></direction>
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><tie type="start"/><voice>1</voice></note>
+        <direction><direction-type><wedge type="stop"/></direction-type></direction></measure>
+        <measure number="2"><direction><direction-type><dynamics><f/></dynamics></direction-type></direction>
+        <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><tie type="stop"/><voice>1</voice></note></measure>
+        </part></score-partwise>""".toByteArray())
+
+    @Test fun aHeldNoteSwellsOnAnInstrumentThatSustains() {
+        val s = held(program = 53)
+        val p = Playback(s).perform(s.notes, Frac.ZERO, 1.0)
+        assertEquals(92 + 8, p.sounds.single().velocity, "struck at the loudest level, plus the first beat's accent")
+        val levels = p.swells.map { it.level }
+        assertEquals(75, levels.first(), "brought down to p")
+        assertEquals(levels.sorted(), levels)
+        assertEquals(127, levels.last())
+        assertEquals(s.millisAt(f(4)), p.swells.last().atMs)
+
+        val mid = Playback(s).perform(s.notes, f(2), 1.0)
+        assertEquals(101, mid.swells.first().level, "from the middle: at the level reached there")
+    }
+
+    @Test fun aPianoDoesNotSwell() {
+        val s = held(program = 1)
+        val p = Playback(s).perform(s.notes, Frac.ZERO, 1.0)
+        assertEquals(emptyList(), p.swells)
+        assertEquals(54 + 8, p.sounds.single().velocity)
     }
 }

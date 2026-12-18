@@ -70,7 +70,7 @@ class LongScoreTest {
     }
 
     @Test fun stepByBraillePage() {
-        repeat(3) { press(DeviceKey.Scroll(Side.LEFT, up = true)) } // beat, bar, Braille page
+        press(DeviceKey.Scroll(Side.LEFT, up = true)) // from bar, at startup, to Braille page
         assertEquals(Step.PAGE, ex.step)
         assertEquals("by Braille page", speech.said.last())
         val tl = ex.currentTimeline!!
@@ -104,7 +104,7 @@ class LongScoreTest {
 
     @Test fun voicesAreSpreadAndSung() {
         val pb = Playback(score)
-        val sounds = pb.sounds(Navigation(score).soundingBetween(Layer.All, bar(11), bar(13)), bar(11), 1.0, to = bar(13))
+        val sounds = pb.perform(Navigation(score).soundingBetween(Layer.All, bar(11), bar(13)), bar(11), 1.0, to = bar(13)).sounds
         val pans = sounds.groupBy { it.channel }.mapValues { (_, s) -> s.map { it.pan }.distinct().single() }
         assertEquals(4, pans.size)
         assertEquals(pans.values.sorted(), pans.toSortedMap().values.toList(), "soprano on the left, bass on the right")

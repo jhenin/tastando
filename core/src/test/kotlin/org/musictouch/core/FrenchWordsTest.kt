@@ -26,7 +26,7 @@ class FrenchWordsTest {
         val ex = Explorer(FakeLine(), FakeSynth(), speech, FrenchWords())
         ex.load(Fixtures.waltz)
         assertEquals("Little Waltz, 7 mesures.", speech.said.last())
-        ex.press(DeviceKey.Scroll(Side.LEFT, up = true))
+        ex.press(DeviceKey.Scroll(Side.LEFT, up = false))
         assertEquals("par temps", speech.said.last())
     }
 

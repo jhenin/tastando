@@ -23,6 +23,21 @@ class Dynamics(private val score: Score) {
         return s.level + (s.endLevel - s.level) * ((t - s.start).toDouble() / (s.end - s.start).toDouble())
     }
 
+    /** The moments after [from] and before [to] when the level of [staff] changes, or changes pace. */
+    fun turnsBetween(staff: Int, from: Frac, to: Frac): List<Frac> =
+        curves[staff].flatMap { listOf(it.start, it.end) }.filter { it > from && it < to }.distinct().sorted()
+
+    /** The loudest [staff] gets from [from] until [to], a dynamic written at [to] left out. */
+    fun peakBetween(staff: Int, from: Frac, to: Frac): Double =
+        (turnsBetween(staff, from, to).map { velocityAt(staff, it) } + velocityAt(staff, from) + levelJustBefore(staff, to)).max()
+
+    /** As [velocityAt], but where a level gives way to another at [t], the earlier one. */
+    fun levelJustBefore(staff: Int, t: Frac): Double {
+        val s = curves[staff].lastOrNull { it.start < t } ?: return DEFAULT
+        if (t >= s.end) return s.endLevel
+        return s.level + (s.endLevel - s.level) * ((t - s.start).toDouble() / (s.end - s.start).toDouble())
+    }
+
     private fun curve(staff: Staff): List<Segment> {
         val here = score.directions.filter { score.staves[it.staff].part == staff.part }
         val marks = here.filter { it.kind == DirectionKind.DYNAMIC }

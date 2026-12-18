@@ -77,6 +77,9 @@ class Explorer(
         changed()
     }
 
+    /** For what the host has to say, such as that there is no sound. */
+    fun announce(text: String) = say(text)
+
     fun loadFailed(reason: String) = say(words.cannotOpen(reason))
 
     private fun buildTimeline() {
@@ -101,7 +104,7 @@ class Explorer(
 
     /**
      * While a bar number is typed: digits (Braille a to j, the number sign optional) are added
-     * and echoed, Enter jumps. Any other key leaves the entry and then acts as usual.
+     * and echoed, Backspace takes the last one away, Enter jumps. Any other key leaves the entry and then acts as usual.
      * Returns true when the key was used here.
      */
     private fun typeNumber(key: DeviceKey): Boolean {
@@ -115,6 +118,11 @@ class Explorer(
                 return true
             }
             key is DeviceKey.Enter -> { goToTypedBar(); return true }
+            key is DeviceKey.Backspace -> {
+                if (numberEntry.isNullOrEmpty()) synth.cue(Cue.EDGE) else numberEntry = numberEntry!!.dropLast(1)
+                refreshLine()
+                return true
+            }
         }
         numberEntry = null
         refreshLine()
@@ -146,7 +154,7 @@ class Explorer(
             Command.PLAY_PAUSE, Command.STOP_OR_ARPEGGIATE, Command.SLOWER, Command.FASTER,
             Command.LAYER_UP, Command.LAYER_DOWN,
             // Experiment: the music moves with the step and plays on from there.
-            Command.PREVIOUS, Command.NEXT,
+            Command.PREVIOUS, Command.NEXT, Command.PAGE_BACK, Command.PAGE_FORWARD,
             // Playback follows the cells, not the step: a new step only changes where moving goes.
             Command.STEP_LARGER, Command.STEP_SMALLER,
         )
@@ -155,6 +163,8 @@ class Explorer(
         when (command) {
             Command.PREVIOUS -> move(forward = false)
             Command.NEXT -> move(forward = true)
+            Command.PAGE_BACK -> movePage(-1)
+            Command.PAGE_FORWARD -> movePage(+1)
             Command.PLAY_PAUSE -> if (playing) pause() else play()
             Command.STOP_OR_ARPEGGIATE -> if (playing) { stopPlaying(); setCursor(playStart) } else arpeggiate()
             Command.STEP_LARGER -> changeStep(-1)
@@ -208,6 +218,15 @@ class Explorer(
         val target = if (forward) stops.firstOrNull { it > from } else stops.lastOrNull { it < from }
         if (target == null) { synth.cue(Cue.EDGE); return }
         setCursor(target)
+        if (playing) playOnFrom(target) else audition()
+    }
+
+    /** To the start of the page before or after the one shown. */
+    private fun movePage(delta: Int) {
+        val tl = timeline!!
+        val target = tl.pageStartTimes.let { if (delta > 0) it.firstOrNull { t -> t > cursor } else it.lastOrNull { t -> tl.pageOf(t) < page } }
+        if (target == null) { synth.cue(Cue.EDGE); return }
+        setCursor(target, cue = false)
         if (playing) playOnFrom(target) else audition()
     }
 

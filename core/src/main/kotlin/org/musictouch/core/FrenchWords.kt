@@ -198,12 +198,16 @@ open class FrenchWords : Words() {
         else -> q
     }
 
+    override fun noSound() = "Il n'y a pas de son."
+
     override fun help() =
         "Retour et Avance déplacent. Lecture lit ou met en pause. Stop revient, ou égrène l'accord. " +
             "Touches de défilement gauches : la taille du pas. Touches de défilement droites : ce que vous entendez, de tout jusqu'aux notes seules. " +
             "Les touches de curseur sautent à leur cellule ; sur le curseur, elles décrivent et nomment ce que vous entendez. " +
             "Espace 3 et 6 : plus lent, plus rapide. Espace 2 et 5 : cellules plus larges, plus étroites. " +
-            "Espace G va à un numéro de mesure. Espace 1 2 3 et Espace 4 5 6 : début et fin. Espace O ouvre une partition."
+            "Espace G va à un numéro de mesure. Espace 1 2 3 et Espace 4 5 6 : début et fin. " +
+            "Sans les boutons de devant : Espace 1 et 4 déplacent, Espace lit, Retour arrière arrête. " +
+            "Espace 1 2 6 et Espace 3 4 5 : page braille précédente et suivante. Entrée O ouvre une partition."
 
     companion object {
         /**

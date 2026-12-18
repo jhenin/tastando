@@ -8,3 +8,6 @@ local.properties
 # Sound banks are fetched by tools/fetch-soundfont.sh
 sounds/*.sf2
 sounds/*.part
+
+# FluidSynth for Android is fetched by tools/fetch-fluidsynth-android.sh
+app/native/

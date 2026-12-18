@@ -38,8 +38,12 @@ Braille line encoding.
 
 ## Build and test
 - `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/berceaux.mxl`.
-- `./gradlew :probe:assembleDebug` builds the probe: `probe/build/helper/music-touch-probe.apk`,
-  which the user hands to the helper (the probe's README and LISEZMOI are for that helper only).
+- `./gradlew :app:deviceApk` builds `app/build/device/music-touch.apk` (ARM only, signed with this
+  PC's debug key), which the user hands to the helper (the app's README and LISEZMOI are for that
+  helper only). Needs `tools/fetch-fluidsynth-android.sh` once (`app/native/`, git-ignored; NDK).
+- `tools/run-emulator.sh [-no-window ...]` runs the debug build (x86_64) in an Android 12 emulator,
+  with the simulator's PC keys (`PcKeyboard`). Chords can be injected: `adb shell am broadcast -a
+  musictouch.CHORD --ei chord 8192`. Log: `adb logcat -s MusicTouch`. No HIMS services there.
 - `SimulatorTest.drawsThePreview` writes `simulator/build/previews/device.png`: read it to check
   the drawing without opening a window. Launching the real simulator speaks aloud (spd-say).
 - JDK 21 from the system (`openjdk-21-jdk`). If Gradle reports a missing compiler after a JDK
@@ -53,7 +57,7 @@ Braille line encoding.
   installed engine appears only after that server restarts. Don't kill it without asking.
 
 ## Code map
-- `core/` pure Kotlin, no AWT/Android (the Android app will reuse it). Times are exact `Frac`
+- `core/` pure Kotlin, no AWT/Android (the Android app uses it too). Times are exact `Frac`
   in quarter notes. `MusicXmlReader` (DOM only, external entities off) → `Score` →
   `Navigation` (layers, stops per `Step`) → `Timeline` (cells, pages, routing) and `Describer`
   (all text via `Words`, to be subclassed for French) → `Explorer` (the state machine; every
@@ -80,7 +84,11 @@ Braille line encoding.
 - Reported working on a BrailleSense 6 / 6 Mini in its open PRs #1 and #2 (unmerged): routing keys
   send 352+ (decoded as `Route`); the 6's settings provider is locked by firmware 9.0.85194.
 - Scroll key codes known on the 7 only (`0x400000`, `0x1000000`, `0x800000`, `0x2000000`); media
-  button codes unknown; Record reportedly acts as Android Back. A probe app is planned to confirm.
+  button codes unknown; Record reportedly acts as Android Back. The app's log will confirm.
+- The manual: the front Media Mode switch must be at the far left for the app to get the buttons; even
+  so, in ordinary apps Play = Recent Apps, Stop = main menu, Record = Back. Hence the Braille-key
+  equivalents, taken from the device's standard keys (Space+1/4, Space+126/345, Space, Backspace).
+- Keys the app does not use must be answered "not taken", so the device's own commands keep working.
 - The final app must package its own SoundFont and synthesiser (requirement from the user); choose
   a bank whose licence allows redistribution, and use the same bank in the simulator.
 - The app speaks the device's language (`FrenchWords.forLanguage(Locale)`; English otherwise); the
@@ -91,9 +99,10 @@ Braille line encoding.
 - Android SDK in `~/Android/Sdk` (platform 37, build-tools 36 and 37, platform-tools; licences
   accepted at the user's request on 2026-12-18). `local.properties` points to it (git-ignored);
   `settings.gradle.kts` includes the Android modules only when an SDK is found.
-- `probe/`: the device probe app (`com.extra.han.musictouch.probe`, AGP 9.5.3, minSdk 31). It uses
-  the SDK's AIDL files copied unchanged (Apache-2.0, see `probe/third_party/`), not the whole SDK
-  (which needs the NDK for liblouis). Its log, in Download on the device, will settle the key codes.
+- `app/` (`com.extra.han.musictouch`, AGP 9.5.3, minSdk 31): `DeviceKeys` is the only place with device
+  codes; `HanKeys` and `HanOutputPort` reach the HIMS services, held only while the app is in front.
+  It uses the SDK's AIDL files copied unchanged (Apache-2.0, see `app/third_party/`), not the whole
+  SDK (which needs the NDK for liblouis). Its log, in Download on the device, will settle the codes.
 
 ## Working with this user
 - Plans first for design changes (they use plan mode); keep them short and concrete.

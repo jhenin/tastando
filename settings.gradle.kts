@@ -8,4 +8,4 @@ include("core", "synth", "simulator")
 // without it, core and the simulator still build and test.
 val localSdk = file("local.properties").takeIf { it.exists() }?.readLines()
     ?.firstOrNull { it.startsWith("sdk.dir=") }?.substringAfter("=")
-if (System.getenv("ANDROID_HOME") != null || localSdk != null) include("probe")
+if (System.getenv("ANDROID_HOME") != null || localSdk != null) include("app")

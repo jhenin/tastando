@@ -222,7 +222,7 @@ class Simulator(
 
     private fun updateStatus() {
         val s = explorer.score
-        if (s == null) { status.text = "No score. Ctrl+O or Space+O (Space F K) opens one.\nSaid: ${explorer.lastSpoken}"; return }
+        if (s == null) { status.text = "No score. Ctrl+O or Enter+O opens one.\nSaid: ${explorer.lastSpoken}"; return }
         val nav = explorer.navigation!!
         val pos = Describer(nav, words).position(explorer.cursor)
         val tl = explorer.currentTimeline!!
@@ -253,7 +253,10 @@ class Simulator(
               Space+1 2 3 / 4 5 6  start / end
               Space+E (1 5)        cancel: leave number entry, stop speech
               Space+H (1 2 5)      spoken help
-              Space+O (1 3 5)      open a score
+              Space+1 / Space+4    previous / next step (also dot 1 / dot 4 alone)
+              Space+1 2 6 / 3 4 5  previous / next Braille page
+              Space, Backspace     play or pause, stop
+              Enter+O (1 3 5)      open a score (hold the dots, then Enter)
             F9: developer panel   F10: show or hide the dots   F11: standard Braille reading (table: View menu)   Ctrl+O: open
         """.trimIndent()
     }

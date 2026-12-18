@@ -269,9 +269,61 @@ class ExplorerTest {
         assertEquals(dots(1, 2, 5, 7, 8), line.cells[target].toInt() and 0xFF)
     }
 
-    @Test fun spaceOneAndFourAreFree() {
-        assertEquals(null, KeyMap.DEFAULT.commandFor(DeviceKey.Chord(dots(1), space = true)))
-        assertEquals(null, KeyMap.DEFAULT.commandFor(DeviceKey.Chord(dots(4), space = true)))
+    @Test fun theDevicesStandardKeys() {
+        for (space in listOf(true, false)) {
+            press(DeviceKey.Chord(dots(4), space))
+            assertEquals(f(1), ex.cursor, "next, as Forward")
+            press(DeviceKey.Chord(dots(1), space))
+            assertEquals(f(0), ex.cursor, "previous, as Back")
+        }
+        val space = DeviceKey.Chord(0, space = true)
+        press(space)
+        assertTrue(ex.playing)
+        press(space)
+        assertFalse(ex.playing)
+        press(space); synth.onMark(3); press(DeviceKey.Backspace)
+        assertFalse(ex.playing)
+        assertEquals(f(0), ex.cursor, "Backspace is Stop")
+    }
+
+    @Test fun backspaceWhileTypingABarNumber() {
+        press(DeviceKey.Chord(dots(1, 2, 4, 5), space = true))
+        press(DeviceKey.Backspace)
+        assertEquals(Cue.EDGE, synth.cues.last(), "nothing to take away")
+        press(DeviceKey.Chord(dots(1, 2), space = false)) // 2
+        press(DeviceKey.Chord(dots(1, 4), space = false)) // 3
+        press(DeviceKey.Backspace)
+        press(DeviceKey.Enter())
+        assertEquals("2", ex.score!!.measureAt(ex.cursor)!!.number)
+    }
+
+    @Test fun enterAndOOpens() {
+        var asked = 0
+        val e = Explorer(FakeLine(32), FakeSynth(), FakeSpeech(), onOpenRequest = { asked++ }).also { it.load(Fixtures.waltz) }
+        e.press(DeviceKey.Enter(dots(1, 3, 5)))
+        assertEquals(1, asked)
+    }
+
+    @Test fun pageKeysWhateverTheStep() {
+        val s = FakeSynth()
+        val e = Explorer(FakeLine(8), s, FakeSpeech()).also { it.load(Fixtures.waltz) }
+        val pages = e.currentTimeline!!.pageStartTimes
+        val next = DeviceKey.Chord(dots(3, 4, 5), space = true)
+        val previous = DeviceKey.Chord(dots(1, 2, 6), space = true)
+        e.press(previous)
+        assertEquals(Cue.EDGE, s.cues.last())
+        e.press(next); e.press(next)
+        assertEquals(pages[2], e.cursor)
+        e.press(DeviceKey.Chord(dots(4), space = true)) // a bar further on
+        e.press(previous)
+        assertEquals(pages[e.page], e.cursor, "to the start of a page")
+        assertEquals(Step.BAR, e.step)
+        e.press(play); e.press(next)
+        assertTrue(e.playing, "the music goes there and plays on")
+        repeat(pages.size) { e.press(next) }
+        assertEquals(pages.last(), e.cursor)
+        assertEquals(Cue.EDGE, s.cues.last())
+        assertTrue(e.playing)
     }
 
     @Test fun pageStaysStillDuringPlayback() {

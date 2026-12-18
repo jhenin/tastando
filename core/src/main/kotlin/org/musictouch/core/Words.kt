@@ -144,12 +144,16 @@ open class Words {
     open fun quality(q: String) = q
     open fun noteName(step: Char, alter: Int) = pitch(Pitch(step, alter, 0)).removeSuffix(" 0")
 
+    open fun noSound() = "There is no sound."
+
     open fun help() =
         "Back and Forward move. Play plays or pauses. Stop returns, or spreads the chord. " +
             "Left scroll keys: step size. Right scroll keys: what you hear, from everything down to single notes. " +
             "Routing keys jump there; on the cursor, they describe and name what you hear. " +
             "Space 3 and 6: slower, faster. Space 2 and 5: wider, narrower cells. " +
-            "Space G goes to a bar number. Space 1 2 3 and Space 4 5 6: start and end. Space O opens a score."
+            "Space G goes to a bar number. Space 1 2 3 and Space 4 5 6: start and end. " +
+            "Without the front buttons: Space 1 and 4 move, Space plays, Backspace stops. " +
+            "Space 1 2 6 and Space 3 4 5: previous and next Braille page. Enter O opens a score."
 
     open fun join(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(". ") + "."
 }

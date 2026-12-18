@@ -33,6 +33,7 @@ object Azerty {
         KeyEvent.VK_N to SimKey.Direct(DeviceKey.Media(MediaButton.PLAY)),
         KeyEvent.VK_COMMA to SimKey.Direct(DeviceKey.Media(MediaButton.FORWARD)),
         KeyEvent.VK_ENTER to SimKey.Direct(DeviceKey.Enter()),
+        KeyEvent.VK_BACK_SPACE to SimKey.Direct(DeviceKey.Backspace),
         KeyEvent.VK_F to SimKey.Dot(1),
         KeyEvent.VK_D to SimKey.Dot(2),
         KeyEvent.VK_S to SimKey.Dot(3),
@@ -57,7 +58,8 @@ object Azerty {
 /**
  * Turns presses and releases into device keys. Direct keys act as soon as they are pressed.
  * Braille keys add up while any is held, as on a Perkins keyboard, and make one chord when the
- * last is released. Held keys do not repeat.
+ * last is released. Enter pressed while dots are held makes one chord with them. Held keys do
+ * not repeat.
  */
 class ChordInput(private val emit: (DeviceKey) -> Unit) {
     val held = LinkedHashSet<SimKey>()
@@ -67,7 +69,13 @@ class ChordInput(private val emit: (DeviceKey) -> Unit) {
     fun press(key: SimKey) {
         if (!held.add(key)) return
         when (key) {
-            is SimKey.Direct -> emit(key.key)
+            is SimKey.Direct -> if (key.key is DeviceKey.Enter && chordDots != 0 && !chordSpace) {
+                val chord = DeviceKey.Enter(chordDots)
+                chordDots = 0
+                emit(chord)
+            } else {
+                emit(key.key)
+            }
             is SimKey.Dot -> chordDots = chordDots or (1 shl (key.dot - 1))
             SimKey.Space -> chordSpace = true
         }

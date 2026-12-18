@@ -2,8 +2,7 @@
 
 A score explorer for blind musicians, for the HIMS BrailleSense 6. The music is heard; the
 Braille line only shows a map of time under the fingers. Prototype stage: a PC simulator of the
-device, the music logic that the Android app will reuse, and a probe app to learn what the real
-device sends.
+device, and a first Android app for the real one, built on the same music logic.
 
 ## Run
 
@@ -12,16 +11,19 @@ tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
 ./gradlew :simulator:run --args=samples/berceaux.mxl
 ./gradlew :simulator:run --args="--lang fr samples/Victoria.mxl"
 ./gradlew test
-./gradlew :probe:assembleDebug      # probe/build/helper/music-touch-probe.apk
+
+tools/fetch-fluidsynth-android.sh   # once, for the app: needs the Android NDK
+tools/run-emulator.sh               # the app in the Android emulator, with the PC keys below
+./gradlew :app:deviceApk            # app/build/device/music-touch.apk, for the BrailleSense
 ```
 
-- Needs a JDK 21. The Android modules (`probe/`) build only when an Android SDK is found
+- Needs a JDK 21. The app (`app/`) builds only when an Android SDK is found
   (`local.properties` with `sdk.dir=...`, or `ANDROID_HOME`); the rest builds without it.
-- Language: like the app, which will follow the device's language, the simulator follows the
+- Language: like the app, which follows the device's language, the simulator follows the
   system's (French or English); `--lang fr|en` or `MUSIC_TOUCH_LANG` overrides it.
 - Speech: `spd-say` (Speech Dispatcher), with the SVOX Pico voice when the speech server offers it
   (package `speech-dispatcher-pico`). What is said is also shown in the developer panel.
-- Sound: FluidSynth (package `libfluidsynth3`); silent without it. GeneralUser GS is the bank the app will ship; without it, the system's
+- Sound: FluidSynth (package `libfluidsynth3`); silent without it. GeneralUser GS is the bank the app ships; without it, the system's
   General MIDI bank in `/usr/share/sounds/sf2/`.
 - The reading line under the simulated Braille display needs liblouis for Python
   (`python3-louis`).
@@ -41,6 +43,10 @@ little fingers on the scroll keys at each end of the line.
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
 | Routing key | click above a cell | Jump there and hear it (while playing, experiment: the music goes there and plays on); on the cursor's cell: describe, press again for details. On the end cell: "end of the score" |
 | Enter | `Enter` | Describe at the cursor |
+| Space alone | space bar | Play / pause, as Play |
+| Backspace | `Backspace` | As Stop. While typing a bar number: take the last digit away |
+| Space + 1 / Space + 4, or dot 1 / dot 4 alone | | Previous / next step, as Back / Forward |
+| Space + 1 2 6 / Space + 3 4 5, on the device also F1 F2 / F3 F4 | | Previous / next Braille page, whatever the step |
 | Braille keys dots 1 2 3 / 4 5 6, space | `F D S` / `J K L`, space bar | Chords below |
 | Space + 3 / Space + 6 | | Slower / faster |
 | Space + 2 / Space + 5 | | Wider / narrower cells; the widest is one bar per cell, a whole piece on a few pages |
@@ -48,7 +54,8 @@ little fingers on the scroll keys at each end of the line.
 | Space + 1 2 3 / Space + 4 5 6 | | Start / end |
 | Space + E (1 5) | | Cancel: leave number entry, stop speech |
 | Space + H (1 2 5) | | Spoken help |
-| Space + O (1 3 5) | | Open a score |
+| Enter + O (1 3 5) | `F S K`, then `Enter` while holding them | Open a score. In the app for now: the next of its two scores. `Space + O` also works in the simulator; on the device it is the system's Global Options |
+| Space + Z (1 3 5 6) | | In the app: leave |
 
 Simulator only: `F1` keys, `F9` developer panel (status and piano roll), `F10` hide the dots,
 `F11` hide the reading line, `Ctrl+O` open. View menu: 20, 32 or 40 cells, and the reading line's
@@ -94,9 +101,9 @@ holds. They are hypotheses to test with blind musicians.
   `BrailleLine`, `Synth` and `Speech` (`Ports.kt`).
 - `simulator/`: the device drawn on screen, with sound from `synth/`, speech
   from Speech Dispatcher, and the standard Braille reading line (`BrailleReader`).
-- `synth/`: the synthesiser, FluidSynth (LGPL-2.1) called through JNA; the app will reuse it.
-- `probe/`: the device probe app (`com.extra.han.musictouch.probe`); instructions for the person
-  running it in `probe/LISEZMOI.md` (French) and `probe/README.md`.
+- `synth/`: the synthesiser, FluidSynth (LGPL-2.1) called through JNA, for the simulator and the app.
+- `app/`: the Android app (`com.extra.han.musictouch`); instructions for a first try on the
+  device in `app/LISEZMOI.md` (French) and `app/README.md`.
 - `tools/fetch-soundfont.sh`, `sounds/`: the sound bank (downloaded, not in git) and its licence.
 - `samples/`: Victoria's *O magnum mysterium* (four voices, 74 bars; edition by Miguel Astor, CPDL,
   freely distributable) and Fauré's *Les Berceaux* (voice and piano, 37 bars;
@@ -110,14 +117,12 @@ holds. They are hypotheses to test with blind musicians.
 
 ## Not done yet
 
-- The Android app. The probe is built and waits for a run on a real BrailleSense 6: whether the
-  media buttons and scroll keys reach an app there, and with which codes, is not yet confirmed.
-  The keys and the display come through the unofficial `braillesense-sdk`'s service interfaces.
+- The app has run only in the Android emulator. On a real BrailleSense 6, still to confirm: the
+  Braille line, the device's speech, the Braille, scroll and media keys, and the delay of the sound.
+  They go through the unofficial `braillesense-sdk`'s service interfaces.
+- Choosing a score file in the app: it has two scores inside.
 - First and second endings are announced but not marked on the line; playback follows the
   written order without taking repeats.
-- Sound on the device: Android offers no General MIDI synthesiser an app can play notes on, so
-  the app must ship FluidSynth (its official Android binaries) with GeneralUser GS, the
-  bank the simulator already plays.
 - Time-wise MusicXML, percussion (approximate), mid-bar changes of key or meter.
 
 ## Trial script (draft)

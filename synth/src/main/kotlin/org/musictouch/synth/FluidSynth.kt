@@ -16,8 +16,8 @@ import kotlin.math.roundToInt
  * [Synth] on FluidSynth. Its sequencer times the notes on the audio clock, and [positionMs] and
  * the marks read the same clock, so the cursor follows what is heard.
  *
- * [drivers]: audio outputs to try in order, by FluidSynth's names; none, for tests, leaves the
- * sound to [render]. [deliver] runs the callbacks: it must be the thread that calls [play] and
+ * [drivers]: audio outputs to try in order, by FluidSynth's names; none leaves the sound to
+ * [openOutput] or, for tests, to [render]. [deliver] runs the callbacks: it must be the thread that calls [play] and
  * [stop] (see the threading contract in Ports.kt).
  */
 class FluidSynth(bank: File, drivers: List<String>, private val deliver: Executor) : Synth, AutoCloseable {
@@ -65,16 +65,30 @@ class FluidSynth(bank: File, drivers: List<String>, private val deliver: Executo
         event = lib.new_fluid_event()!!
         lib.fluid_event_set_source(event, ANY)
         lib.fluid_event_set_dest(event, output)
-        for (name in drivers) {
-            lib.fluid_settings_setstr(settings, "audio.driver", name)
-            driver = lib.new_fluid_audio_driver(settings, synth) ?: continue
-            driverName = name
-            break
-        }
-        if (drivers.isNotEmpty() && driver == null) {
+        if (drivers.isNotEmpty() && !openOutput(drivers)) {
             close()
             throw FluidSynthException("no audio output among $drivers")
         }
+    }
+
+    /** Sends the sound to the first of [drivers] that opens, and says whether one did. */
+    fun openOutput(drivers: List<String>): Boolean {
+        if (driver != null) return true
+        for (name in drivers) {
+            lib.fluid_settings_setstr(settings, "audio.driver", name)
+            if (name == "oboe") lib.fluid_settings_setstr(settings, "audio.oboe.performance-mode", "LowLatency")
+            driver = lib.new_fluid_audio_driver(settings, synth) ?: continue
+            driverName = name
+            return true
+        }
+        return false
+    }
+
+    /** Gives the audio output back, until [openOutput]: time stands still meanwhile. */
+    fun closeOutput() {
+        driver?.let(lib::delete_fluid_audio_driver)
+        driver = null
+        driverName = null
     }
 
     override fun play(sounds: List<Sound>, swells: List<Swell>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {

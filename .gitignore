@@ -11,3 +11,6 @@ sounds/*.part
 
 # FluidSynth for Android is fetched by tools/fetch-fluidsynth-android.sh
 app/native/
+
+# Copyrighted papers: never to be published
+/bibliography/

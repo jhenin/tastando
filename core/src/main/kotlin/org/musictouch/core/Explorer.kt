@@ -145,6 +145,8 @@ class Explorer(
         val keepsPlaying = command in setOf(
             Command.PLAY_PAUSE, Command.STOP_OR_ARPEGGIATE, Command.SLOWER, Command.FASTER,
             Command.LAYER_UP, Command.LAYER_DOWN,
+            // Experiment: the music moves with the step and plays on from there.
+            Command.PREVIOUS, Command.NEXT,
             // Playback follows the cells, not the step: a new step only changes where moving goes.
             Command.STEP_LARGER, Command.STEP_SMALLER,
         )
@@ -174,7 +176,10 @@ class Explorer(
         changed()
     }
 
-    /** A routing key: jump to that cell and hear it, or describe if it is the cursor's cell. */
+    /**
+     * A routing key: jump to that cell and hear it, or describe if it is the cursor's cell.
+     * While playing, the music goes to that cell and plays on (experiment, as for [move]).
+     */
     fun route(cell: Int) {
         val tl = timeline
         if (tl == null) { say(words.noScore()); return }
@@ -187,21 +192,23 @@ class Explorer(
         }
         val target = tl.routeTarget(page, cell, layer)
         if (target == null) { synth.cue(Cue.EDGE); return }
-        if (playing) pause()
         setCursor(target)
-        audition()
+        if (playing) playOnFrom(target) else audition()
         changed()
     }
 
     // ---- commands ----
 
+    /** To the next or previous stop. While playing, the music goes there too and plays on. */
     private fun move(forward: Boolean) {
-        val n = nav!!
         val stops = stopsFor(step)
-        val target = if (forward) stops.firstOrNull { it > cursor } else stops.lastOrNull { it < cursor }
+        // While playing, the cursor is at the start of its cell and the music may be further on:
+        // forward counts from the music, so that it never replays what was just heard.
+        val from = if (playing && forward) max(cursor, playedTime()) else cursor
+        val target = if (forward) stops.firstOrNull { it > from } else stops.lastOrNull { it < from }
         if (target == null) { synth.cue(Cue.EDGE); return }
         setCursor(target)
-        audition()
+        if (playing) playOnFrom(target) else audition()
     }
 
     /** Where the cursor stops for [s]: Braille pages come from the timeline, the rest from [Navigation]. */
@@ -269,8 +276,10 @@ class Explorer(
      * Plays again from the moment the music has reached, after a change of voice or speed: the
      * music carries on, nothing is replayed. Stop still returns to where playing first started.
      */
-    private fun continuePlaying() {
-        val from = playedTime()
+    private fun continuePlaying() = playOnFrom(playedTime())
+
+    /** Goes on playing, from [from]. Stop still returns to where playing first started. */
+    private fun playOnFrom(from: Frac) {
         val start = playStart
         synth.stop()
         play(from)

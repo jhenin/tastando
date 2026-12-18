@@ -27,7 +27,9 @@ Braille line encoding.
 - Speech only on demand (describe); moves and selections are heard, not spoken. Music pauses for a
   description; the short step and speed confirmations are spoken over the music, which goes on.
 - While playing, the cursor follows the music cell by cell, whatever the step; changing voice,
-  speed or step never restarts or stops it (a single note does pause it).
+  speed or step never restarts or stops it (a single note does pause it). Experiment: Back /
+  Forward and routing keys while playing move the music there and it plays on; start, end and go to
+  bar still pause.
 - Right scroll keys = one vertical axis: everything, staves, voices, then single notes at the cursor.
 - Locations use the words sighted musicians use: bar numbers, rehearsal marks. Never printed page
   or line in what is said (they only make sense in print).

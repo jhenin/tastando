@@ -33,13 +33,13 @@ little fingers on the scroll keys at each end of the line.
 
 | Device | Simulator (AZERTY) | Action |
 |---|---|---|
-| Back / Forward | `C` / `,` | Previous / next step, and hear it |
+| Back / Forward | `C` / `,` | Previous / next step, and hear it. While playing (experiment): the music goes there and plays on |
 | Play | `N` | Play from the cursor / pause |
 | Stop | `B` | While playing: stop and go back to where playing started. Otherwise: play the chord at the cursor as an arpeggio |
 | Record | `V` | Unused for now |
 | Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar, beat, note |
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
-| Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details. On the end cell: "end of the score" |
+| Routing key | click above a cell | Jump there and hear it (while playing, experiment: the music goes there and plays on); on the cursor's cell: describe, press again for details. On the end cell: "end of the score" |
 | Enter | `Enter` | Describe at the cursor |
 | Braille keys dots 1 2 3 / 4 5 6, space | `F D S` / `J K L`, space bar | Chords below |
 | Space + 3 / Space + 6 | | Slower / faster |

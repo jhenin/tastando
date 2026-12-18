@@ -174,11 +174,68 @@ class ExplorerTest {
         assertEquals(midis.sorted(), midis)
     }
 
-    @Test fun navigationWhilePlayingPausesFirst() {
-        press(play); synth.onMark(4)
+    @Test fun steppingWhilePlayingPlaysOnFromThere() {
         press(forward)
-        assertFalse(ex.playing)
+        press(play); synth.onMark(3)
+        assertEquals(f(4), ex.cursor)
+        press(forward)
+        assertTrue(ex.playing)
         assertEquals(f(9, 2), ex.cursor)
+        assertEquals(0.0, synth.plays.last().minOf { it.atMs }, "the music starts again at the new place")
+        assertTrue(synth.plays.last().maxOf { it.atMs } > 3000.0, "and goes on, not just one step")
+        press(back)
+        assertTrue(ex.playing)
+        assertEquals(f(4), ex.cursor)
+        synth.onMark(1)
+        assertEquals(f(5), ex.cursor, "the cursor follows the music again")
+        press(stop)
+        assertEquals(f(1), ex.cursor, "Stop still returns to where playing first started")
+    }
+
+    @Test fun steppingForwardWhilePlayingCountsFromTheMusic() {
+        press(play); synth.onMark(4)
+        synth.position = Fixtures.waltz.millisAt(f(19, 4)) - Fixtures.waltz.millisAt(f(0)) // past the note at 4 and a half
+        press(forward)
+        assertEquals(f(5), ex.cursor, "not back to the note just heard")
+        assertTrue(ex.playing)
+    }
+
+    @Test fun steppingPastTheEdgeWhilePlayingKeepsPlaying() {
+        press(play)
+        val plays = synth.plays.size
+        press(back)
+        assertEquals(Cue.EDGE, synth.cues.last())
+        assertTrue(ex.playing)
+        assertEquals(plays, synth.plays.size, "the music is not restarted")
+    }
+
+    @Test fun routingWhilePlayingPlaysOnFromThere() {
+        press(forward)
+        press(play)
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(4))))
+        assertTrue(ex.playing)
+        assertEquals(f(4), ex.cursor)
+        assertTrue(synth.plays.last().maxOf { it.atMs } > 3000.0, "the music goes on, not just one step")
+        synth.onMark(1)
+        assertEquals(f(5), ex.cursor, "the cursor follows the music from there")
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(5))))
+        assertFalse(ex.playing, "the cursor's own cell describes, which pauses")
+        press(play); press(stop)
+        assertEquals(f(5), ex.cursor)
+    }
+
+    @Test fun stopAfterRoutingReturnsToWherePlayingStarted() {
+        press(forward)
+        press(play)
+        press(DeviceKey.Route(ex.currentTimeline!!.cellIndexOf(f(4))))
+        press(stop)
+        assertEquals(f(1), ex.cursor)
+    }
+
+    @Test fun jumpingToTheEndWhilePlayingPausesFirst() {
+        press(play)
+        ex.execute(Command.TO_END)
+        assertFalse(ex.playing)
     }
 
     @Test fun theEndCellSaysTheEnd() {

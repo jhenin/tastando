@@ -171,8 +171,29 @@ class Score(
         return ms
     }
 
+    /**
+     * The score time reached after [ms] milliseconds of playing from the start: the inverse of
+     * [millisAt], rounded to a [TICKS]th of a quarter note.
+     */
+    fun timeAt(ms: Double, speed: Double = 1.0): Frac {
+        var left = ms
+        for ((i, tempo) in tempos.withIndex()) {
+            val next = tempos.getOrNull(i + 1)?.start
+            val perQuarter = 60000.0 / (tempo.quarterPerMinute * speed)
+            val segMs = next?.let { (it - tempo.start).toDouble() * perQuarter }
+            if (segMs == null || left < segMs) {
+                val q = tempo.start.toDouble() + left / perQuarter
+                return min(Frac.of(Math.round(q * TICKS), TICKS), end)
+            }
+            left -= segMs
+        }
+        return min(Frac.of(Math.round(ms / (60000.0 / (DEFAULT_TEMPO * speed)) * TICKS), TICKS), end)
+    }
+
     companion object {
         const val DEFAULT_TEMPO = 100.0
+        /** Divisions of a quarter note for times read back from a clock. */
+        const val TICKS = 960L
 
         /** Gives each note the end of its sound: a tied chain sounds until its last note ends. */
         private fun linkTies(notes: List<Note>): List<Note> {

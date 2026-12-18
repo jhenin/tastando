@@ -143,6 +143,8 @@ class Explorer(
         val keepsPlaying = command in setOf(
             Command.PLAY_PAUSE, Command.STOP_OR_ARPEGGIATE, Command.SLOWER, Command.FASTER,
             Command.LAYER_UP, Command.LAYER_DOWN,
+            // Playback follows the cells, not the step: a new step only changes where moving goes.
+            Command.STEP_LARGER, Command.STEP_SMALLER,
         )
         if (playing && !keepsPlaying) pause()
 
@@ -178,6 +180,13 @@ class Explorer(
         describeLevel = 0
         val target = tl.routeTarget(page, cell, layer)
         if (target == null) { synth.cue(Cue.EDGE); return }
+        // A bar line pressed again, the cursor already at its bar: just the bar's number.
+        val mark = tl.pageCells(page)[cell] as? Timeline.Cell.Mark
+        if (mark != null && target == cursor && focusedNote == null) {
+            if (playing) pause()
+            say(describer!!.barNumber(mark.measure))
+            return
+        }
         if (playing) pause()
         setCursor(target)
         audition()
@@ -245,15 +254,41 @@ class Explorer(
         synth.play(pb.sounds(notes, cursor, speed, to = to))
     }
 
-    private fun play() {
+    /** Where the current play began in the score, and the speed it plays at. */
+    private var playFrom: Frac = Frac.ZERO
+    private var playSpeed = 1.0
+
+    /** The score time the music has reached, or the cursor when nothing plays. */
+    private fun playedTime(): Frac {
+        val s = score!!
+        val ms = synth.positionMs() ?: return cursor
+        return max(playFrom, s.timeAt(s.millisAt(playFrom, playSpeed) + ms, playSpeed))
+    }
+
+    /**
+     * Plays again from the moment the music has reached, after a change of voice or speed: the
+     * music carries on, nothing is replayed. Stop still returns to where playing first started.
+     */
+    private fun continuePlaying() {
+        val from = playedTime()
+        val start = playStart
+        synth.stop()
+        play(from)
+        playStart = start
+    }
+
+    private fun play(from: Frac = cursor) {
         val s = score!!
         val n = nav!!
-        val from = cursor
         if (from >= s.end) { synth.cue(Cue.EDGE); return }
         val notes = n.soundingBetween(layer, from, s.end)
         val origin = s.millisAt(from, speed)
-        val stops = stopsFor(step).filter { it >= from }
+        // The cursor follows the music cell by cell, whatever the step, so that a pause leaves it
+        // where the music was and moving on starts from there.
+        val stops = timeline!!.cells.filterIsInstance<Timeline.Cell.Slot>().map { it.start }.filter { it >= from }.distinct()
         playStart = from
+        playFrom = from
+        playSpeed = speed
         playing = true
         heard = n.soundingAt(layer, from)
         synth.play(
@@ -324,10 +359,7 @@ class Explorer(
             layerIndex = next
             refreshLine()
             if (playing) {
-                val start = playStart
-                synth.stop()
-                play()
-                playStart = start // Stop still returns to where playing first started
+                continuePlaying()
             } else {
                 audition()
             }
@@ -346,10 +378,8 @@ class Explorer(
         val next = speedIndex + delta
         if (next !in SPEEDS.indices) { synth.cue(Cue.EDGE); return }
         speedIndex = next
-        val wasPlaying = playing
-        if (wasPlaying) pause()
         say(words.speed((speed * 100).toInt()))
-        if (wasPlaying) play()
+        if (playing) continuePlaying()
     }
 
     private fun changeScale(delta: Int) {

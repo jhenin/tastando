@@ -54,6 +54,12 @@ interface Synth {
     fun stop()
 
     fun cue(cue: Cue)
+
+    /**
+     * How far the current [play] has got, in its own milliseconds (as in [Sound.atMs]), or null
+     * when nothing is playing. Lets playback carry on from the same moment after a change.
+     */
+    fun positionMs(): Double?
 }
 
 interface Speech {

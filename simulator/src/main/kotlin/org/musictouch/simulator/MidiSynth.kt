@@ -50,10 +50,16 @@ class MidiSynth(banks: List<File> = SOUNDBANKS) : Synth, AutoCloseable {
     @Volatile private var generation = 0
     private val sounding = HashSet<Pair<Int, Int>>()
 
+    /** When the current play's time zero sounds, in [System.nanoTime], or null when nothing plays. */
+    @Volatile private var zeroNanos: Long? = null
+
+    override fun positionMs(): Double? = zeroNanos?.let { maxOf(0.0, (System.nanoTime() - it) / 1e6) }
+
     override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {
         stop()
         val gen = generation
         val lead = 30.0 // a little time to schedule everything before the first note
+        zeroNanos = System.nanoTime() + (lead * 1e6).toLong()
         for (s in sounds.distinctBy { it.channel }) {
             if (s.channel != 9) send(ShortMessage.PROGRAM_CHANGE, s.channel, s.program, 0)
             send(ShortMessage.CONTROL_CHANGE, s.channel, PAN, s.pan)
@@ -66,12 +72,13 @@ class MidiSynth(banks: List<File> = SOUNDBANKS) : Synth, AutoCloseable {
             }
             marksMs.forEachIndexed { i, ms -> at(lead + ms) { onSwing(gen) { onMark(i) } } }
             val end = sounds.maxOfOrNull { it.atMs + it.durationMs } ?: 0.0
-            at(lead + maxOf(end, marksMs.lastOrNull() ?: 0.0) + 10) { onSwing(gen) { onDone() } }
+            at(lead + maxOf(end, marksMs.lastOrNull() ?: 0.0) + 10) { onSwing(gen) { zeroNanos = null; onDone() } }
         }
     }
 
     override fun stop() {
         generation++
+        zeroNanos = null
         synchronized(pending) {
             pending.forEach { it.cancel(false) }
             pending.clear()

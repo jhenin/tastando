@@ -17,9 +17,13 @@ Braille line encoding.
   3-6 for both). Blank slot = a note still held. Bar marks: 1-2-3 thin, 1-6 thick (section start).
   Cursor: dots 7-8 (the usual Braille display convention). Row 1 = first staff, row 2 = others.
 - Pages start on a bar and never shift while the cursor stays on them (no moving dots under fingers).
-- Speech only on demand (describe); moves and selections are heard, not spoken. Music pauses for speech.
+- Speech only on demand (describe); moves and selections are heard, not spoken. Music pauses for a
+  description; the short step and speed confirmations are spoken over the music, which goes on.
+- While playing, the cursor follows the music cell by cell, whatever the step; changing voice,
+  speed or step never restarts or stops it (a single note does pause it).
 - Right scroll keys = one vertical axis: everything, staves, voices, then single notes at the cursor.
-- Locations use the words sighted musicians use (bar numbers, rehearsal marks, page/line).
+- Locations use the words sighted musicians use: bar numbers, rehearsal marks. Never printed page
+  or line in what is said (they only make sense in print).
 - Trials must be with blind musicians; the developer's eyes-off tests are only sanity checks.
 - Before changing an interaction, check it against these rules and ask the user if it conflicts.
 
@@ -60,7 +64,12 @@ Braille line encoding.
   or `MUSIC_TOUCH_LANG=fr` override it for tests. French octaves: middle C = do 3.
 - Sound bank: GeneralUser GS v2.0.3, fetched by `tools/fetch-soundfont.sh` (pinned commit and
   sha256) into `sounds/` (git-ignored); the simulator loads it first, the app will ship it.
-- Android SDK not installed yet: installing it needs the user to accept Google's licence.
+- Android SDK in `~/Android/Sdk` (platform 37, build-tools 36 and 37, platform-tools; licences
+  accepted at the user's request on 2026-12-18). `local.properties` points to it (git-ignored);
+  `settings.gradle.kts` includes the Android modules only when an SDK is found.
+- `probe/`: the device probe app (`com.extra.han.musictouch.probe`, AGP 9.5.3, minSdk 31). It uses
+  the SDK's AIDL files copied unchanged (Apache-2.0, see `probe/third_party/`), not the whole SDK
+  (which needs the NDK for liblouis). Its log, in Download on the device, will settle the key codes.
 
 ## Working with this user
 - Plans first for design changes (they use plan mode); keep them short and concrete.

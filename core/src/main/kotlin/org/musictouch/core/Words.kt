@@ -81,7 +81,6 @@ open class Words {
     }
 
     open fun rehearsal(mark: String) = "rehearsal $mark"
-    open fun pageLine(page: Int, line: Int) = "page $page, line $line"
     open fun endOfScore() = "end of the score"
 
     // ---- notes ----

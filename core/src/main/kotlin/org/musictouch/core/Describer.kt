@@ -15,6 +15,12 @@ class Describer(private val nav: Navigation, private val words: Words) {
         return parts.joinToString(", ")
     }
 
+    /** The bar a bar line begins, by its number alone ("bar 12"), or the end of the score. */
+    fun barNumber(measure: Int): String {
+        val m = score.measures.getOrNull(measure) ?: return words.endOfScore()
+        return if (m.offset > Frac.ZERO && m.index == 0) words.pickup() else words.bar(m.number)
+    }
+
     /** First level: where, and what starts or sounds there. [focus] is a single note, if chosen. */
     fun brief(t: Frac, layer: Layer, focus: Note?): String {
         val out = ArrayList<String>()
@@ -104,7 +110,6 @@ class Describer(private val nav: Navigation, private val words: Words) {
         out += words.key(m.keyFifths, m.keyMode)
         out += words.time(m.beats, m.beatType)
         score.directions.lastOrNull { it.kind == DirectionKind.TEMPO && it.start <= t }?.let { out += words.tempo(it.text) }
-        if (m.page != null && m.line != null) out += words.pageLine(m.page, m.line)
         return words.join(out)
     }
 

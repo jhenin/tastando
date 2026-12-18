@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The device's speech and cell output service, named so that package visibility lets the
+         probe bind to it. -->
+    <queries>
+        <package android:name="com.jawon.han.accessibility" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="Music Touch probe"
+        android:theme="@android:style/Theme.DeviceDefault">
+        <!-- The launcher lists com.extra.han.* apps in its Programs menu. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -35,7 +35,7 @@ little fingers on the scroll keys at each end of the line.
 | Record | `V` | Unused for now |
 | Left scroll up / down | `A` / `Q` | Larger / smaller step: section, Braille page, bar, beat, note |
 | Right scroll up / down | `P` / `M` | One vertical axis: everything, each staff, each voice, then each note sounding at the cursor, top to bottom. Each press plays the new choice (while playing, the music goes on in a new staff or voice). Moving the cursor from a single note keeps its voice. Describing names the choice |
-| Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details |
+| Routing key | click above a cell | Jump there and hear it; on the cursor's cell: describe, press again for details. On a bar line: the start of that bar; pressed again, the bar's number |
 | Enter | `Enter` | Describe at the cursor |
 | Braille keys dots 1 2 3 / 4 5 6, space | `F D S` / `J K L`, space bar | Chords below |
 | Space + 3 / Space + 6 | | Slower / faster |
@@ -62,7 +62,8 @@ or 40 cells. All bindings are in `core/.../Keys.kt` (`KeyMap.DEFAULT`) and
 - Each bar begins with a bar-line cell: dots 1-2-3. A section start (beginning, repeat, double
   bar, rehearsal mark, new key or meter) has the thick mark, dots 1 to 6, and so does the end.
 - The line shows fixed pages that start on a bar line. During playback the page stays still and
-  the cursor moves; a short sound marks a page turn.
+  the cursor moves cell by cell, whatever the step size; a short sound marks a page turn. A pause
+  leaves the cursor where the music was, and moving on starts from there.
 
 These choices follow Challis and Edwards (2000), *Design principles for tactile interaction*:
 show the shape of the piece, avoid empty space, keep marks simple, no double presses, nothing

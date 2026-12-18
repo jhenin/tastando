@@ -77,7 +77,6 @@ open class FrenchWords : Words() {
     }
 
     override fun rehearsal(mark: String) = "repère $mark"
-    override fun pageLine(page: Int, line: Int) = "page $page, ligne $line"
     override fun endOfScore() = "fin de la partition"
 
     // ---- notes ----

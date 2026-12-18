@@ -79,6 +79,7 @@ class SimulatorTest {
             override fun play(sounds: List<Sound>, marksMs: List<Double>, onMark: (Int) -> Unit, onDone: () -> Unit) {}
             override fun stop() {}
             override fun cue(cue: Cue) {}
+            override fun positionMs(): Double? = null
         }
         val speech = object : Speech { override fun say(text: String) {} ; override fun stop() {} }
         val ex = Explorer(view.line, synth, speech)

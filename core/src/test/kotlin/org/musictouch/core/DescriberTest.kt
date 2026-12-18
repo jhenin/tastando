@@ -33,9 +33,10 @@ class DescriberTest {
         val at13 = d.details(f(13), Layer.All, null)
         assertTrue("accent" in at13 && "finger 3" in at13, at13)
         val at10 = d.details(f(10), Layer.All, null)
-        for (part in listOf("rehearsal A", "dynamic f", "key G major", "time 3 4", "tempo quarter = 120", "page 1, line 2")) {
+        for (part in listOf("rehearsal A", "dynamic f", "key G major", "time 3 4", "tempo quarter = 120")) {
             assertTrue(part in at10, "$part in: $at10")
         }
+        assertTrue("page" !in at10 && "line" !in at10, "print layout is not described: $at10")
     }
 
     @Test fun duetNames() {

@@ -90,6 +90,55 @@ class ExplorerTest {
         assertEquals("bar 4. right hand: E 5, half.", speech.said.last())
     }
 
+    @Test fun playingMovesTheCursorCellByCell() {
+        repeat(2) { press(DeviceKey.Scroll(Side.LEFT, up = true)) } // by bar
+        assertEquals(Step.BAR, ex.step)
+        press(play)
+        val origin = Fixtures.waltz.millisAt(f(0))
+        assertEquals(Fixtures.waltz.millisAt(f(1)) - origin, synth.marks[1], "one mark per cell, not per bar")
+        synth.onMark(synth.marks.indexOf(Fixtures.waltz.millisAt(f(5)) - origin)) // bar 2, beat 2
+        assertEquals(f(5), ex.cursor)
+        press(play) // pause
+        assertFalse(ex.playing)
+        assertEquals(f(5), ex.cursor, "the cursor stays where the music was")
+        press(forward)
+        assertEquals(f(7), ex.cursor, "moving on by bar starts from there")
+    }
+
+    @Test fun changingTheStepKeepsPlaying() {
+        press(play)
+        val plays = synth.plays.size
+        val stops = synth.stops
+        press(DeviceKey.Scroll(Side.LEFT, up = true))
+        assertEquals(Step.BEAT, ex.step)
+        assertTrue(ex.playing)
+        assertEquals(plays, synth.plays.size, "the music is not restarted")
+        assertEquals(stops, synth.stops, "nor stopped")
+        assertEquals("by beat", speech.said.last())
+    }
+
+    @Test fun switchingCarriesOnFromWhereTheMusicIs() {
+        repeat(4) { press(DeviceKey.Scroll(Side.LEFT, up = true)) } // by section: the cursor stays at the start
+        press(play)
+        synth.position = Fixtures.waltz.millisAt(f(5)) // the music has reached bar 2, beat 2
+        press(down) // right hand only
+        val sounds = synth.plays.last()
+        assertEquals(f(0), ex.cursor, "the cursor stays where the step put it")
+        val first = sounds.minBy { it.atMs }
+        assertEquals(0.0, first.atMs)
+        assertEquals(78, sounds.filter { it.atMs == 0.0 }.single().midi, "F sharp 5, the note at bar 2 beat 2, not the start again")
+        assertTrue(sounds.none { it.midi == 74 && it.atMs == 0.0 })
+
+        // Faster: again from where the music is, at the new speed.
+        synth.position = 250.0 // a quarter of a beat later at 120 per minute: bar 2, beat 2 and a half
+        press(DeviceKey.Chord(dots(6), space = true))
+        assertTrue(ex.playing)
+        assertEquals(listOf(78), synth.plays.last().filter { it.atMs == 0.0 }.map { it.midi }, "carries on inside F sharp 5, not from the bar")
+
+        press(stop)
+        assertEquals(f(0), ex.cursor, "Stop still returns to where playing began")
+    }
+
     @Test fun switchingWhilePlayingKeepsPlaying() {
         press(forward)
         press(play)
@@ -130,6 +179,20 @@ class ExplorerTest {
         press(forward)
         assertFalse(ex.playing)
         assertEquals(f(9, 2), ex.cursor)
+    }
+
+    @Test fun barLinePressedAgainSaysTheBarNumber() {
+        val barLine = ex.currentTimeline!!.cellIndexOf(f(4)) - 1 // the bar line before bar 2
+        assertTrue(ex.currentTimeline!!.pageCells(0)[barLine] is Timeline.Cell.Mark)
+        press(DeviceKey.Route(barLine))
+        assertEquals(f(4), ex.cursor)
+        val plays = synth.plays.size
+        val said = speech.said.size
+        press(DeviceKey.Route(barLine))
+        assertEquals("bar 2", speech.said.last())
+        assertEquals(said + 1, speech.said.size)
+        assertEquals(plays, synth.plays.size, "nothing played again")
+        assertEquals(f(4), ex.cursor)
     }
 
     @Test fun describeAndRoute() {

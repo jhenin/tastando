@@ -128,6 +128,19 @@ holds. They are hypotheses to test with blind musicians.
   written order without taking repeats.
 - Time-wise MusicXML, percussion (approximate), mid-bar changes of key or meter.
 
+## Licence
+
+Copyright © 2026 Jérôme Hénin. Tastando is free software under the GNU General Public License,
+version 3 or (at your option) any later version (`LICENSE`), without any warranty. This does not cover what comes from others:
+
+- The libraries, sound bank and device interface files, each under its own licence, listed in
+  `app/src/main/assets/licences/README.txt`.
+- `samples/berceaux.mxl` and `.mscz`: music by Gabriel Fauré (public domain), typeset by David Galvin,
+  Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/), from
+  [IMSLP](https://imslp.org/wiki/3_Songs%2C_Op.23_(Faur%C3%A9%2C_Gabriel)); converted with MuseScore.
+- `samples/Victoria.mxl`: edition © 2002 Miguel Astor, distributed under the CPDL License
+  (https://www.cpdl.org).
+
 ## Trial script (draft)
 
 To run with blind musicians, not blindfolded sighted people. Before each task, explain only the

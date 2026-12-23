@@ -56,8 +56,8 @@ Braille line encoding.
 - JDK 21 from the system (`openjdk-21-jdk`). If Gradle reports a missing compiler after a JDK
   change, `./gradlew --stop` (stale toolchain probe in the daemon).
 - `core/src/test/scores/*.musicxml` are short original pieces for the tests, which depend on their
-  exact content. `samples/berceaux.mxl` (user-supplied, public domain edition, exported from
-  the `.mscz` by MuseScore): voice and piano, with hairpins.
+  exact content. `samples/berceaux.mxl` (user-supplied from IMSLP, typeset by David Galvin, CC BY 3.0: keep
+  the credit; exported from the `.mscz` by MuseScore): voice and piano, with hairpins.
   `samples/Victoria.mxl` (user-supplied, CPDL, freely distributable) is the long-score test
   (`LongScoreTest`): 74 bars, four voices, untyped credits only (so no title is read).
 - Speech prefers the Pico engine; the user's speech server runs permanently (`-t 0`), so a newly
@@ -113,4 +113,6 @@ Braille line encoding.
 
 ## Working with this user
 - Plans first for design changes (they use plan mode); keep them short and concrete.
+- Licence: GPL-3.0-or-later. Credits for what others made: `README.md` and the app's
+  `assets/licences/README.txt`; keep both up to date when adding a library or a score.
 - Don't commit unless asked. `bibliography/` holds copyrighted PDFs: never publish it.

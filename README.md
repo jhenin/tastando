@@ -1,4 +1,4 @@
-# music-touch
+# tastando
 
 A score explorer for blind musicians, for the HIMS BrailleSense 6. The music is heard; the
 Braille line only shows a map of time under the fingers. Prototype stage: a PC simulator of the
@@ -15,14 +15,14 @@ tools/fetch-soundfont.sh            # once: GeneralUser GS (32 MB) into sounds/
 tools/fetch-fluidsynth-android.sh   # once, for the app: needs the Android NDK
 tools/run-emulator.sh               # the app in the Android emulator, with the PC keys below
 tools/create-signing-key.sh         # once, for the app: then back up the key file it names
-tools/build-device-apk.sh           # app/build/device/music-touch.apk, for the BrailleSense
+tools/build-device-apk.sh           # app/build/device/tastando.apk, for the BrailleSense
 tools/publish-app.sh                # puts that APK on GitHub, where the app finds its updates
 ```
 
 - Needs a JDK 21. The app (`app/`) builds only when an Android SDK is found
   (`local.properties` with `sdk.dir=...`, or `ANDROID_HOME`); the rest builds without it.
 - Language: like the app, which follows the device's language, the simulator follows the
-  system's (French or English); `--lang fr|en` or `MUSIC_TOUCH_LANG` overrides it.
+  system's (French or English); `--lang fr|en` or `TASTANDO_LANG` overrides it.
 - Speech: `spd-say` (Speech Dispatcher), with the SVOX Pico voice when the speech server offers it
   (package `speech-dispatcher-pico`). What is said is also shown in the developer panel.
 - Sound: FluidSynth (package `libfluidsynth3`); silent without it. GeneralUser GS is the bank the app ships; without it, the system's
@@ -80,7 +80,7 @@ half of the cell, the right column the second half. Each row has one meaning:
 
 - One full cell (dots 1 to 6) ends the score.
 - At the widest setting each cell is a whole bar, and only sections are marked.
-- The dots are set in one data file, `core/src/main/resources/org/musictouch/core/braille-line.properties`,
+- The dots are set in one data file, `core/src/main/resources/org/tastando/core/braille-line.properties`,
   read by the app and the simulator alike. A change that would make two meanings look alike is
   refused when it loads.
 - One set for every country: notes and held notes use lower cells that read as the same
@@ -105,7 +105,7 @@ holds. They are hypotheses to test with blind musicians.
 - `simulator/`: the device drawn on screen, with sound from `synth/`, speech
   from Speech Dispatcher, and the standard Braille reading line (`BrailleReader`).
 - `synth/`: the synthesiser, FluidSynth (LGPL-2.1) called through JNA, for the simulator and the app.
-- `app/`: the Android app (`com.extra.han.musictouch`); instructions for a first try on the
+- `app/`: the Android app (`com.extra.han.tastando`); instructions for a first try on the
   device in `app/LISEZMOI.md` (French) and `app/README.md`.
 - `tools/fetch-soundfont.sh`, `sounds/`: the sound bank (downloaded, not in git) and its licence.
 - `samples/`: Victoria's *O magnum mysterium* (four voices, 74 bars; edition by Miguel Astor, CPDL,

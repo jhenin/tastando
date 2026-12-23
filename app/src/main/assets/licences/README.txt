@@ -1,4 +1,4 @@
-Music Touch contains, unmodified:
+Tastando contains, unmodified:
 
 FluidSynth 2.6.4 (LGPL-2.1-or-later), https://github.com/FluidSynth/fluidsynth
 libsndfile (LGPL-2.1-or-later), https://github.com/libsndfile/libsndfile

@@ -1,4 +1,4 @@
-# music-touch
+# tastando
 
 Score explorer for blind musicians on the HIMS BrailleSense 6 (Android 12, 32 cells). Music is
 heard; the Braille line is only a tactile map of time. Read `README.md` for controls and the
@@ -38,19 +38,19 @@ Braille line encoding.
 
 ## Build and test
 - `./gradlew test` (core + simulator). `./gradlew :simulator:run --args=samples/berceaux.mxl`.
-- `tools/build-device-apk.sh` builds and signs `app/build/device/music-touch.apk` (ARM only). It asks
+- `tools/build-device-apk.sh` builds and signs `app/build/device/tastando.apk` (ARM only). It asks
   for the key's password, which only the user knows: they run it, in their own terminal. Never ask
-  for the password, replace the key (`~/.config/music-touch/signing/`) or sign with another. The APK is
+  for the password, replace the key (`~/.config/tastando/signing/`) or sign with another. The APK is
   what the user hands to the helper (the app's README and LISEZMOI are for that
   helper only). Needs `tools/fetch-fluidsynth-android.sh` once (`app/native/`, git-ignored; NDK).
-- Updates: Enter+U (`Updater`) reads `version.properties` and `music-touch.apk` from the latest GitHub
-  release of `jhenin/music-touch`. For a new version: raise `versionCode` and `versionName`, build, then
+- Updates: Enter+U (`Updater`) reads `version.properties` and `tastando.apk` from the latest GitHub
+  release of `jhenin/tastando`. For a new version: raise `versionCode` and `versionName`, build, then
   `tools/publish-app.sh` (it publishes: only when the user asks). Debug builds look at
   `http://10.0.2.2:8099/` instead (the PC). Only the scores in `packedScores` (`app/build.gradle.kts`) go
   into the APK, which is public: check the rights before adding one.
 - `tools/run-emulator.sh [-no-window ...]` runs the debug build (x86_64) in an Android 12 emulator,
   with the simulator's PC keys (`PcKeyboard`). Chords can be injected: `adb shell am broadcast -a
-  musictouch.CHORD --ei chord 8192`. Log: `adb logcat -s MusicTouch`. No HIMS services there.
+  tastando.CHORD --ei chord 8192`. Log: `adb logcat -s Tastando`. No HIMS services there.
 - `SimulatorTest.drawsThePreview` writes `simulator/build/previews/device.png`: read it to check
   the drawing without opening a window. Launching the real simulator speaks aloud (spd-say).
 - JDK 21 from the system (`openjdk-21-jdk`). If Gradle reports a missing compiler after a JDK
@@ -70,7 +70,7 @@ Braille line encoding.
   (all text via `Words`, to be subclassed for French) → `Explorer` (the state machine; every
   control ends in `press`). Device access only through `BrailleLine`, `Synth`, `Speech`
   (`Ports.kt`); single-threaded, callbacks on the caller's thread.
-- The line's dot conventions are data, not code: `core/src/main/resources/org/musictouch/core/
+- The line's dot conventions are data, not code: `core/src/main/resources/org/tastando/core/
   braille-line.properties`, loaded by `LineConventions` (which refuses confusable values). The app
   gets it inside the core library; the simulator draws from it too. Change dots there only.
 - Under the simulated line, each cell as standard Braille text (`BrailleReader`, liblouis via
@@ -100,13 +100,13 @@ Braille line encoding.
   a bank whose licence allows redistribution, and use the same bank in the simulator.
 - The app speaks the device's language (`FrenchWords.forLanguage(Locale)`; English otherwise); the
   voice follows `Words.language`. The simulator does the same from the system locale; `--lang fr`
-  or `MUSIC_TOUCH_LANG=fr` override it for tests. French octaves: middle C = do 3.
+  or `TASTANDO_LANG=fr` override it for tests. French octaves: middle C = do 3.
 - Sound bank: GeneralUser GS v2.0.3, fetched by `tools/fetch-soundfont.sh` (pinned commit and
   sha256) into `sounds/` (git-ignored); the simulator loads it first, the app will ship it.
 - Android SDK in `~/Android/Sdk` (platform 37, build-tools 36 and 37, platform-tools; licences
   accepted at the user's request on 2026-12-18). `local.properties` points to it (git-ignored);
   `settings.gradle.kts` includes the Android modules only when an SDK is found.
-- `app/` (`com.extra.han.musictouch`, AGP 9.5.3, minSdk 31): `DeviceKeys` is the only place with device
+- `app/` (`com.extra.han.tastando`, AGP 9.5.3, minSdk 31): `DeviceKeys` is the only place with device
   codes; `HanKeys` and `HanOutputPort` reach the HIMS services, held only while the app is in front.
   It uses the SDK's AIDL files copied unchanged (Apache-2.0, see `app/third_party/`), not the whole
   SDK (which needs the NDK for liblouis). Its log, in Download on the device, will settle the codes.

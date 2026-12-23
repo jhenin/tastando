@@ -1,12 +1,12 @@
 #!/bin/sh
-# Publishes app/build/device/music-touch.apk on GitHub, where the app looks for its updates.
+# Publishes app/build/device/tastando.apk on GitHub, where the app looks for its updates.
 # Before: raise versionCode and versionName in app/build.gradle.kts, then tools/build-device-apk.sh.
 set -eu
-REPO=jhenin/music-touch # as in UPDATE_URL, app/build.gradle.kts
+REPO=jhenin/tastando # as in UPDATE_URL, app/build.gradle.kts
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_HOME:-$(sed -n 's/^sdk.dir=//p' "$ROOT/local.properties")}"
 TOOLS="$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)"
-APK="$ROOT/app/build/device/music-touch.apk"
+APK="$ROOT/app/build/device/tastando.apk"
 [ -e "$APK" ] || { echo "No APK: run tools/build-device-apk.sh first." >&2; exit 1; }
 
 "$TOOLS/apksigner" verify "$APK"
@@ -26,4 +26,4 @@ fi
 DIR="$(mktemp -d)"
 trap 'rm -rf "$DIR"' EXIT
 printf 'versionCode=%s\nversionName=%s\n' "$CODE" "$NAME" > "$DIR/version.properties"
-gh release create "v$NAME" "$APK" "$DIR/version.properties" --repo "$REPO" --title "Music Touch $NAME" --notes "" --latest
+gh release create "v$NAME" "$APK" "$DIR/version.properties" --repo "$REPO" --title "Tastando $NAME" --notes "" --latest

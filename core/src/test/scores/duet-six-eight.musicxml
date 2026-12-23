@@ -2,7 +2,7 @@
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="4.0">
   <work><work-title>Duet in Six Eight</work-title></work>
-  <identification><creator type="composer">music-touch samples</creator></identification>
+  <identification><creator type="composer">tastando samples</creator></identification>
   <part-list>
     <score-part id="P1"><part-name>Flute</part-name><midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>74</midi-program></midi-instrument></score-part>
     <score-part id="P2"><part-name>Clarinet in B flat</part-name><midi-instrument id="P2-I1"><midi-channel>2</midi-channel><midi-program>72</midi-program></midi-instrument></score-part>

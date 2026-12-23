@@ -1,4 +1,4 @@
-// Music Touch for the BrailleSense 6. The logic is in core, the synthesiser in synth: here is only
+// Tastando for the BrailleSense 6. The logic is in core, the synthesiser in synth: here is only
 // what touches the device.
 plugins { id("com.android.application") }
 
@@ -8,17 +8,17 @@ val otherSamples = rootProject.file("samples").list().orEmpty().filter { it !in 
 
 android {
     // The device's screen reader yields the Braille keys only to com.extra.han.* packages.
-    namespace = "com.extra.han.musictouch"
+    namespace = "com.extra.han.tastando"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.extra.han.musictouch"
+        applicationId = "com.extra.han.tastando"
         minSdk = 31 // Android 12, the BrailleSense 6
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
-        // Where tools/publish-app.sh puts each version: version.properties and music-touch.apk.
-        buildConfigField("String", "UPDATE_URL", "\"https://github.com/jhenin/music-touch/releases/latest/download/\"")
+        // Where tools/publish-app.sh puts each version: version.properties and tastando.apk.
+        buildConfigField("String", "UPDATE_URL", "\"https://github.com/jhenin/tastando/releases/latest/download/\"")
     }
 
     buildTypes {

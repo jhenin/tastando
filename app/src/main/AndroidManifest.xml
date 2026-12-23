@@ -14,7 +14,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Music Touch"
+        android:label="Tastando"
         android:theme="@android:style/Theme.DeviceDefault">
         <!-- The launcher lists com.extra.han.* apps in its Programs menu. -->
         <activity

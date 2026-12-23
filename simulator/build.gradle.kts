@@ -10,7 +10,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-application { mainClass = "org.musictouch.simulator.MainKt" }
+application { mainClass = "org.tastando.simulator.MainKt" }
 
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 

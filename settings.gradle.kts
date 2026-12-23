@@ -1,7 +1,7 @@
 pluginManagement { repositories { google(); gradlePluginPortal(); mavenCentral() } }
 dependencyResolutionManagement { repositories { google(); mavenCentral() } }
 
-rootProject.name = "music-touch"
+rootProject.name = "tastando"
 include("core", "synth", "simulator")
 
 // The Android modules need the Android SDK (ANDROID_HOME, or sdk.dir in local.properties):

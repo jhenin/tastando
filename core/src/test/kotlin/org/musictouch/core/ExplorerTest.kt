@@ -304,6 +304,19 @@ class ExplorerTest {
         assertEquals(1, asked)
     }
 
+    @Test fun enterAndUUpdates() {
+        var asked = 0
+        val s = FakeSynth()
+        val e = Explorer(FakeLine(32), s, FakeSpeech(), onUpdateRequest = { asked++ })
+        e.press(DeviceKey.Enter(dots(1, 3, 6)))
+        assertEquals(1, asked, "even without a score")
+        e.load(Fixtures.waltz)
+        e.execute(Command.PLAY_PAUSE)
+        e.press(DeviceKey.Enter(dots(1, 3, 6)))
+        assertEquals(2, asked)
+        assertFalse(e.playing, "paused, to hear the answer")
+    }
+
     @Test fun pageKeysWhateverTheStep() {
         val s = FakeSynth()
         val e = Explorer(FakeLine(8), s, FakeSpeech()).also { it.load(Fixtures.waltz) }

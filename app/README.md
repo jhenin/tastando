@@ -18,5 +18,7 @@
    - Enter + 1 3 5: next piece.
    - Space + 1 2 5: help.
 5. Start playing. Follow dots 7 and 8 on the Braille line.
-6. Leave: Space + 1 3 5 6.
-7. Send the music-touch-log file from the Download folder, with your remarks.
+6. With Wi-Fi on: Enter + 1 3 6, twice. Allow Music Touch, then open it again.
+   After that, Enter + 1 3 6 looks for an update. Once more: install it, then open Music Touch again.
+7. Leave: Space + 1 3 5 6.
+8. Send the music-touch-log file from the Download folder, with your remarks.

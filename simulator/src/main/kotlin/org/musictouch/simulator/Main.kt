@@ -107,7 +107,8 @@ class Simulator(
     private var lastDir: File? = initial?.parentFile ?: File("samples").takeIf { it.isDirectory }
 
     private val explorer: Explorer by lazy {
-        Explorer(view.line, synth, speech, words, onOpenRequest = { SwingUtilities.invokeLater { chooseFile() } })
+        Explorer(view.line, synth, speech, words, onOpenRequest = { SwingUtilities.invokeLater { chooseFile() } },
+            onUpdateRequest = { explorer.announce(words.cannotCheckUpdate()) }) // only the app updates itself
     }
 
     fun show() {
@@ -257,6 +258,7 @@ class Simulator(
               Space+1 2 6 / 3 4 5  previous / next Braille page
               Space, Backspace     play or pause, stop
               Enter+O (1 3 5)      open a score (hold the dots, then Enter)
+              Enter+U (1 3 6)      update the app (on the device only)
             F9: developer panel   F10: show or hide the dots   F11: standard Braille reading (table: View menu)   Ctrl+O: open
         """.trimIndent()
     }

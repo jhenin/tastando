@@ -14,6 +14,8 @@ class Explorer(
     private val keyMap: KeyMap = KeyMap.DEFAULT,
     /** Called when the person asks to open a score; the host shows its file picker. */
     private val onOpenRequest: () -> Unit = {},
+    /** Called when the person asks for a new version of the app. */
+    private val onUpdateRequest: () -> Unit = {},
     /** What each dot of the line means: `braille-line.properties`. */
     val lineDots: LineConventions = LineConventions.DEFAULT,
 ) {
@@ -145,6 +147,7 @@ class Explorer(
         if (score == null) {
             when (command) {
                 Command.OPEN -> onOpenRequest()
+                Command.UPDATE -> onUpdateRequest()
                 Command.HELP -> say(words.help())
                 else -> say(words.noScore())
             }
@@ -182,6 +185,7 @@ class Explorer(
             Command.CANCEL -> speech.stop()
             Command.HELP -> say(words.help())
             Command.OPEN -> onOpenRequest()
+            Command.UPDATE -> onUpdateRequest()
         }
         changed()
     }

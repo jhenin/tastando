@@ -49,6 +49,8 @@ enum class Command {
     CANCEL,
     HELP,
     OPEN,
+    /** Looks for a new version of the app; again to install it. */
+    UPDATE,
 }
 
 /** Dots as Braille readers name them: dots(1, 2, 5) is the letter h. */
@@ -95,6 +97,7 @@ class KeyMap(private val table: Map<DeviceKey, Command>) {
                 DeviceKey.Chord(dots(4), space = false) to Command.NEXT,
                 DeviceKey.Enter(dots(1, 3, 5)) to Command.OPEN, // Enter+O, the device's Open
                 DeviceKey.Chord(dots(1, 3, 5), space = true) to Command.OPEN, // the device may keep Space+O for itself
+                DeviceKey.Enter(dots(1, 3, 6)) to Command.UPDATE, // Enter+U; Space+U is the device's capital sign
                 DeviceKey.Chord(dots(1, 2, 4, 5), space = true) to Command.GO_TO_BAR, // Space+G
                 DeviceKey.Chord(dots(1, 2, 3), space = true) to Command.TO_START,
                 DeviceKey.Chord(dots(4, 5, 6), space = true) to Command.TO_END,

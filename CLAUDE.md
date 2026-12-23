@@ -43,6 +43,11 @@ Braille line encoding.
   for the password, replace the key (`~/.config/music-touch/signing/`) or sign with another. The APK is
   what the user hands to the helper (the app's README and LISEZMOI are for that
   helper only). Needs `tools/fetch-fluidsynth-android.sh` once (`app/native/`, git-ignored; NDK).
+- Updates: Enter+U (`Updater`) reads `version.properties` and `music-touch.apk` from the latest GitHub
+  release of `jhenin/music-touch`. For a new version: raise `versionCode` and `versionName`, build, then
+  `tools/publish-app.sh` (it publishes: only when the user asks). Debug builds look at
+  `http://10.0.2.2:8099/` instead (the PC). Only the scores in `packedScores` (`app/build.gradle.kts`) go
+  into the APK, which is public: check the rights before adding one.
 - `tools/run-emulator.sh [-no-window ...]` runs the debug build (x86_64) in an Android 12 emulator,
   with the simulator's PC keys (`PcKeyboard`). Chords can be injected: `adb shell am broadcast -a
   musictouch.CHORD --ei chord 8192`. Log: `adb logcat -s MusicTouch`. No HIMS services there.

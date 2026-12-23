@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private lateinit var sound: LateSynth
     private lateinit var media: MediaButtons
     private lateinit var explorer: Explorer
+    private lateinit var updater: Updater
     private lateinit var cellsView: TextView
     private lateinit var textView: TextView
 
@@ -85,7 +86,8 @@ class MainActivity : Activity() {
             override val width get() = output.width
             override fun show(cells: ByteArray) { shown = cells.copyOf(); output.show(cells) }
         }
-        explorer = Explorer(line, sound, androidSpeech ?: output as Speech, words, onOpenRequest = ::openNext)
+        explorer = Explorer(line, sound, androidSpeech ?: output as Speech, words, onOpenRequest = ::openNext, onUpdateRequest = { updater.press() })
+        updater = Updater(this, onMain, words, log) { if (holding) explorer.announce(it) }
         explorer.addListener(::refresh)
         openNext()
         if (BuildConfig.DEBUG) takeTestChords()
@@ -116,6 +118,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         receiver?.let(::unregisterReceiver)
+        updater.close()
         keys.release(); output.close(); media.close(); sound.close(); androidSpeech?.close()
         log.line("closed")
         log.close()

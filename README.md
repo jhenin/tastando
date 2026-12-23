@@ -16,6 +16,7 @@ tools/fetch-fluidsynth-android.sh   # once, for the app: needs the Android NDK
 tools/run-emulator.sh               # the app in the Android emulator, with the PC keys below
 tools/create-signing-key.sh         # once, for the app: then back up the key file it names
 tools/build-device-apk.sh           # app/build/device/music-touch.apk, for the BrailleSense
+tools/publish-app.sh                # puts that APK on GitHub, where the app finds its updates
 ```
 
 - Needs a JDK 21. The app (`app/`) builds only when an Android SDK is found
@@ -56,6 +57,7 @@ little fingers on the scroll keys at each end of the line.
 | Space + E (1 5) | | Cancel: leave number entry, stop speech |
 | Space + H (1 2 5) | | Spoken help |
 | Enter + O (1 3 5) | `F S K`, then `Enter` while holding them | Open a score. In the app for now: the next of its two scores. `Space + O` also works in the simulator; on the device it is the system's Global Options |
+| Enter + U (1 3 6) | | In the app: look for a new version; again: install it. The first time, it opens Android's setting that allows this. The app closes to update, and must be opened again |
 | Space + Z (1 3 5 6) | | In the app: leave |
 
 Simulator only: `F1` keys, `F9` developer panel (status and piano roll), `F10` hide the dots,

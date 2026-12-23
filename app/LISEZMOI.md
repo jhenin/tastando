@@ -18,5 +18,7 @@
    - Entrée + 1 3 5 : morceau suivant.
    - Espace + 1 2 5 : aide.
 5. Lancer la lecture. Suivre les points 7 et 8 sur la ligne braille.
-6. Quitter : Espace + 1 3 5 6.
-7. Envoyer le fichier music-touch-log du dossier Download, avec vos remarques.
+6. Wi-Fi activé : Entrée + 1 3 6, deux fois. Autoriser Music Touch, puis le rouvrir.
+   Ensuite, Entrée + 1 3 6 cherche une mise à jour. Encore une fois : l'installer, puis rouvrir Music Touch.
+7. Quitter : Espace + 1 3 5 6.
+8. Envoyer le fichier music-touch-log du dossier Download, avec vos remarques.

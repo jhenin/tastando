@@ -200,6 +200,15 @@ open class FrenchWords : Words() {
 
     override fun noSound() = "Il n'y a pas de son."
 
+    override fun lookingForUpdate() = "Recherche d'une mise à jour."
+    override fun upToDate(version: String) = "La version $version est la dernière."
+    override fun updateAvailable(version: String) = "La version $version est disponible. Entrée U encore l'installe."
+    override fun updating() = "Téléchargement. Music Touch se fermera. Ensuite, rouvrez-le."
+    override fun downloaded(percent: Int) = "$percent pour cent téléchargés."
+    override fun allowUpdates() = "Entrée U encore ouvre un réglage. Autorisez-y Music Touch, puis rouvrez-le."
+    override fun cannotCheckUpdate() = "Impossible de chercher les mises à jour. Vérifiez le Wi-Fi."
+    override fun updateFailed() = "La mise à jour a échoué."
+
     override fun help() =
         "Retour et Avance déplacent. Lecture lit ou met en pause. Stop revient, ou égrène l'accord. " +
             "Touches de défilement gauches : la taille du pas. Touches de défilement droites : ce que vous entendez, de tout jusqu'aux notes seules. " +
@@ -207,7 +216,7 @@ open class FrenchWords : Words() {
             "Espace 3 et 6 : plus lent, plus rapide. Espace 2 et 5 : cellules plus larges, plus étroites. " +
             "Espace G va à un numéro de mesure. Espace 1 2 3 et Espace 4 5 6 : début et fin. " +
             "Sans les boutons de devant : Espace 1 et 4 déplacent, Espace lit, Retour arrière arrête. " +
-            "Espace 1 2 6 et Espace 3 4 5 : page braille précédente et suivante. Entrée O ouvre une partition."
+            "Espace 1 2 6 et Espace 3 4 5 : page braille précédente et suivante. Entrée O ouvre une partition. Entrée U met Music Touch à jour."
 
     companion object {
         /**

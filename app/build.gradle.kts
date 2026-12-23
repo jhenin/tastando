@@ -2,6 +2,10 @@
 // what touches the device.
 plugins { id("com.android.application") }
 
+// The only scores that go into the APK, which is published: samples/ may hold others, not ours to give.
+val packedScores = setOf("berceaux.mxl", "Victoria.mxl")
+val otherSamples = rootProject.file("samples").list().orEmpty().filter { it !in packedScores }
+
 android {
     // The device's screen reader yields the Braille keys only to com.extra.han.* packages.
     namespace = "com.extra.han.musictouch"
@@ -13,11 +17,17 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
+        // Where tools/publish-app.sh puts each version: version.properties and music-touch.apk.
+        buildConfigField("String", "UPDATE_URL", "\"https://github.com/jhenin/music-touch/releases/latest/download/\"")
     }
 
     buildTypes {
         // For the emulator. Takes chords from adb (see MainActivity).
-        debug { ndk { abiFilters += "x86_64" } }
+        debug {
+            ndk { abiFilters += "x86_64" }
+            // The PC, seen from the emulator: python3 -m http.server 8099
+            buildConfigField("String", "UPDATE_URL", "\"http://10.0.2.2:8099/\"")
+        }
         // For the device. Left unsigned: tools/build-device-apk.sh signs it.
         release {
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -38,7 +48,7 @@ android {
         assets.directories.add(rootProject.file("sounds").path) // tools/fetch-soundfont.sh
     }
     androidResources {
-        ignoreAssetsPattern = "!.*:!*.mscz:!*.part"
+        ignoreAssetsPattern = (listOf("!.*", "!*.part") + otherSamples.map { "!$it" }).joinToString(":")
         noCompress += "sf2"
     }
     packaging { jniLibs.useLegacyPackaging = true } // compressed in the APK

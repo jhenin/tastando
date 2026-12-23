@@ -146,6 +146,17 @@ open class Words {
 
     open fun noSound() = "There is no sound."
 
+    // ---- updates ----
+
+    open fun lookingForUpdate() = "Looking for an update."
+    open fun upToDate(version: String) = "Version $version is the latest."
+    open fun updateAvailable(version: String) = "Version $version is available. Enter U again installs it."
+    open fun updating() = "Downloading. Music Touch will close. Then open it again."
+    open fun downloaded(percent: Int) = "$percent percent downloaded."
+    open fun allowUpdates() = "Enter U again opens a setting. Allow Music Touch there, then open it again."
+    open fun cannotCheckUpdate() = "Cannot look for updates. Check the Wi-Fi."
+    open fun updateFailed() = "The update failed."
+
     open fun help() =
         "Back and Forward move. Play plays or pauses. Stop returns, or spreads the chord. " +
             "Left scroll keys: step size. Right scroll keys: what you hear, from everything down to single notes. " +
@@ -153,7 +164,7 @@ open class Words {
             "Space 3 and 6: slower, faster. Space 2 and 5: wider, narrower cells. " +
             "Space G goes to a bar number. Space 1 2 3 and Space 4 5 6: start and end. " +
             "Without the front buttons: Space 1 and 4 move, Space plays, Backspace stops. " +
-            "Space 1 2 6 and Space 3 4 5: previous and next Braille page. Enter O opens a score."
+            "Space 1 2 6 and Space 3 4 5: previous and next Braille page. Enter O opens a score. Enter U updates Music Touch."
 
     open fun join(parts: List<String>) = parts.filter { it.isNotBlank() }.joinToString(". ") + "."
 }
